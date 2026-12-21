@@ -10,3 +10,5 @@ httpx
 pytest
 ruff
 cryptography
+openpyxl
+defusedxml

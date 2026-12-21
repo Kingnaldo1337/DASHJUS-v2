@@ -153,3 +153,7 @@ Migração 002, backend/access.py, web/src/Login.tsx, dev e README.md. Modo prot
 ## Acompanhamento e competência
 
 Migração 003, seed, API, jurisdiction.py e componentes React. Movimentações por processo e trilhas de saúde e justiça, grupos de medicamentos, competência simulada, custos mensais e município. Sete testes backend aprovados, incluindo fronteiras anuais e autorização do histórico. Build, dois testes Vitest e dois Playwright aprovados com histórico e competência. Todos os nomes do menu principal têm destino, ainda com cobertura parcial. Faltam detalhamento clínico, protocolos, prazos e revisão de todos os recortes contra o legado.
+
+## Importação sintética e ensaio local
+
+backend/imports.py valida a aba base_processos e as colunas obrigatórias, restringe a amostras fictícias conhecidas e usa transação por lote. backend/test_imports.py validou rejeições e rollback em PostgreSQL. 14 testes aprovados. A importação ainda não está exposta à interface. Não carregar dados reais. backend/load_check.py validou 80 consultas a oito clientes concorrentes, p95 local 294 ms. Isso não mede capacidade de produção. pip-audit apontou pip 25.0.1, atualizado localmente para 26.3.1, nova auditoria sem achados conhecidos.

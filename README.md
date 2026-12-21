@@ -7,6 +7,7 @@ Demonstração exclusiva com dados sintéticos. Requer Python 3.12, Node 24 LTS,
 
 ```bash
 python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
 .venv/bin/pip install -r backend/requirements.txt
 npm --prefix web ci
 ./dev test
@@ -29,6 +30,7 @@ npm --prefix web run build
 npm --prefix web test
 npm --prefix web run e2e
 npm --prefix web audit
+.venv/bin/python backend/load_check.py
 ./verify-restore
 ```
 
