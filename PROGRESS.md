@@ -1,0 +1,139 @@
+# DASHJUS 2.0 — Progresso do desenvolvimento
+
+## Situação inicial
+
+Status: Aguardando implementação.
+
+Projeto original:
+https://github.com/Kingnaldo1337/PETSUS
+
+Objetivo: migrar a aplicação Streamlit para React,
+FastAPI e PostgreSQL, preservando as funcionalidades
+existentes e melhorando segurança e escalabilidade.
+
+## Etapa 1 — Análise do sistema original
+
+- [ ] Inventariar todas as telas.
+- [ ] Inventariar todas as funcionalidades.
+- [ ] Mapear regras de negócio.
+- [ ] Identificar dependências.
+- [ ] Registrar comportamento dos indicadores.
+- [ ] Identificar riscos e limitações.
+
+## Etapa 2 — Infraestrutura e arquitetura
+
+- [ ] Criar estrutura do frontend.
+- [ ] Criar estrutura do backend.
+- [ ] Configurar Docker.
+- [ ] Configurar ambientes.
+- [ ] Configurar GitHub Actions.
+- [ ] Configurar testes automatizados.
+
+## Etapa 3 — Banco de dados
+
+- [ ] Criar modelo relacional.
+- [ ] Configurar PostgreSQL.
+- [ ] Implementar migrações.
+- [ ] Criar dados sintéticos.
+- [ ] Implementar importação do Excel.
+- [ ] Testar persistência e consistência.
+
+## Etapa 4 — Autenticação e permissões
+
+- [ ] Login.
+- [ ] Cadastro autorizado.
+- [ ] Recuperação de senha.
+- [ ] Autenticação multifator.
+- [ ] Controle de sessões.
+- [ ] Isolamento por paciente.
+- [ ] Controle de acesso por município.
+- [ ] Auditoria de autenticação.
+- [ ] Testes de segurança.
+
+## Etapa 5 — Portal do gestor
+
+- [ ] Visão geral.
+- [ ] Processos.
+- [ ] Andamento.
+- [ ] Demandas.
+- [ ] Medicamentos.
+- [ ] Competência.
+- [ ] Custos.
+- [ ] Geografia.
+- [ ] Pacientes.
+- [ ] Feedback.
+- [ ] Gráficos e filtros.
+- [ ] Comparação com o sistema original.
+
+## Etapa 6 — Portal do paciente
+
+- [ ] Meu acompanhamento.
+- [ ] Meus processos.
+- [ ] Histórico de movimentações.
+- [ ] Relatórios PDF.
+- [ ] Ajuda e contato.
+- [ ] Acessibilidade.
+- [ ] Testes de isolamento.
+
+## Etapa 7 — Administração
+
+- [ ] Gestão de usuários.
+- [ ] Gestão de municípios.
+- [ ] Gestão de permissões.
+- [ ] Gestão de importações.
+- [ ] Feedback.
+- [ ] Auditoria.
+- [ ] Configurações administrativas.
+
+## Etapa 8 — Segurança e privacidade
+
+- [ ] Revisar autenticação.
+- [ ] Revisar autorização.
+- [ ] Revisar exposição de dados.
+- [ ] Implementar rate limiting.
+- [ ] Revisar logs.
+- [ ] Auditar dependências.
+- [ ] Testar backups e restauração.
+- [ ] Documentar requisitos da LGPD.
+
+## Etapa 9 — Validação
+
+- [ ] Testes unitários do backend.
+- [ ] Testes de integração.
+- [ ] Testes unitários do frontend.
+- [ ] Testes ponta a ponta.
+- [ ] Testes de carga.
+- [ ] Testes responsivos.
+- [ ] Testes de acessibilidade.
+- [ ] Revisão de segurança.
+
+## Etapa 10 — Implantação
+
+- [ ] Documentação técnica.
+- [ ] Documentação de instalação.
+- [ ] Ambiente de homologação.
+- [ ] Configuração HTTPS.
+- [ ] Configuração de domínio.
+- [ ] Monitoramento.
+- [ ] Validação humana final.
+
+## Registro de execução
+
+Nenhuma etapa de implementação iniciada.
+
+## Testes
+
+Nenhum teste do novo sistema executado.
+
+## Decisões técnicas
+
+- React e TypeScript no frontend.
+- FastAPI e Python no backend.
+- PostgreSQL como banco principal.
+- Preservação do repositório original.
+- Desenvolvimento exclusivamente com dados sintéticos.
+
+## Próxima ação
+
+Analisar integralmente o repositório PETSUS e criar
+o inventário de funcionalidades para orientar a migração.
