@@ -200,3 +200,7 @@ backend/requirements.lock fixa as versões resolvidas para Python 3.12 em Linux.
 ## Navegação do gestor
 
 web/e2e/navigation.spec.ts percorreu o menu de 11 destinos em Chromium, verificou os gráficos por área, buscou o processo sintético 121, conferiu a ausência de cadastro no seletor aberto e testou o questionário de usabilidade com resultado 50/100. Teste aprovado em Vite e no build estático do Compose. docs/validacao.md contém o roteiro de aceite manual e lacunas de cobertura.
+
+## Tutorial, assistente e leitura
+
+web/src/Guide.tsx, main.tsx e style.css integram tutorial por página, respostas locais e leitura somente com voz local em português. Vitest 4 aprovados, lint e build aprovados. Playwright 7 aprovados em Vite, incluindo a navegação guiada e ausência de requisições na pergunta. A reprodução de áudio depende de voz instalada e não teve validação auditiva humana.

@@ -1,3 +1,4 @@
+import { Guide, Speak } from "./Guide";
 import { Import } from "./Import";
 import { Support } from "./Support";
 import { Accounts, type Account } from "./Accounts";
@@ -196,6 +197,7 @@ function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
             </p>
           )}
           <History id={x.id} />
+          <Speak row={x} />
           <a href={"/api/pdf/" + x.id}>Baixar resumo em PDF</a>
         </article>
       ))}
@@ -389,6 +391,7 @@ function App() {
           >
             <Type />
           </button>
+          <Guide page={page} pages={pages} manager={mgr} navigate={select} />
         </header>
         <h1>{page}</h1>
         {error}

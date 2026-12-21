@@ -390,3 +390,27 @@ output {
   margin-block: 1rem;
   overflow-wrap: anywhere;
 }
+dialog {
+  border: 0;
+  border-radius: 1.2rem;
+  color: #102f56;
+  padding: 1.5rem;
+  width: min(94vw, 34rem);
+}
+dialog::backdrop {
+  background: #0a2549aa;
+}
+dialog h2 {
+  margin: 1rem 0;
+}
+.guide-buttons {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+button:disabled {
+  background: #e3eef8;
+  color: #41546e;
+  cursor: default;
+}

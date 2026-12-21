@@ -41,3 +41,23 @@ test("Menu do gestor e análises por área", async ({ page }) => {
   await expect(page.getByText(/50 de 100 pontos/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("Tutorial por perfil e resposta inteiramente local", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Portal do paciente").click();
+  await page.getByRole("button", { name: "Ver tutorial e assistente" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await dialog.getByRole("textbox").fill("O que é uma decisão?");
+  await dialog.getByText("Perguntar").click();
+  await expect(dialog.getByText(/não comprova/)).toBeVisible();
+  expect(requests).toEqual([]);
+  await dialog.getByText("Próxima").click();
+  await dialog.getByText("Abrir página").click();
+  await expect(
+    page.getByRole("heading", { name: "Meus processos" }),
+  ).toBeVisible();
+  await expect(page.getByText("Ouvir resumo")).toHaveCount(3);
+});
