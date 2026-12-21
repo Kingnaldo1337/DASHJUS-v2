@@ -160,6 +160,14 @@ def home(u=Depends(user), c=Depends(db)):
     return {"role": u.role, "city": u.name, "claims": [dict(r) for r in rows]}
 
 
+def publishable(rows):
+    """Supressão complementar conforme dashboard/views/shared.py do PETSUS."""
+    visible = [r for r in rows if r[2] >= 5]
+    if visible and len(rows) - len(visible) == 1:
+        visible.remove(min(visible, key=lambda r: r[2]))
+    return {key: value for key, value, _ in visible}
+
+
 @app.get("/api/metrics")
 def metrics(
     start: date = date.min,
@@ -214,12 +222,12 @@ def metrics(
             clause = where.replace(
                 " from claim k", " from claim k join treatment t on t.claim_id=k.id"
             )
-        data[key] = dict(
+        data[key] = publishable(
             c.execute(
                 text(
-                    f"select {expr},{count}"
+                    f"select {expr},{count},count(distinct patient)"
                     + clause
-                    + " group by 1 having count(distinct patient)>=5 order by 1"
+                    + " group by 1 order by 1"
                 ),
                 args,
             ).all()

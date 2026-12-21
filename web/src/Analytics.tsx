@@ -7,6 +7,7 @@ type Stats = {
   pacientes: number;
   custo: number;
   tempo: number;
+  procedencia_parcial: number | null;
   procedencia: number | null;
   ticket: number;
   julgados: number;
@@ -45,13 +46,14 @@ function Plot({
         node,
         [
           {
-            x: Object.keys(series),
-            y: Object.values(series),
+            x: line ? Object.keys(series) : Object.values(series),
+            y: line ? Object.values(series) : Object.keys(series),
+            orientation: line ? "v" : "h",
             type: line ? "scatter" : "bar",
             mode: "lines+markers",
             fill: line ? "tozeroy" : undefined,
             fillcolor: "#e0f4f4",
-            marker: { color: "#087f8c", size: 8 },
+            marker: { color: line ? "#146cca" : "#087f8c", size: 8 },
             line: { width: 3 },
           },
         ],
@@ -59,8 +61,14 @@ function Plot({
           height: 255,
           margin: { l: 36, r: 18, t: 16, b: 75 },
           font: { family: "Segoe UI, sans-serif", color: "#405777" },
-          xaxis: { type: "category", automargin: true },
-          yaxis: { rangemode: "tozero", gridcolor: "#e4edf3", zeroline: false },
+          xaxis: { type: line ? "category" : "linear", automargin: true },
+          yaxis: {
+            type: line ? "linear" : "category",
+            automargin: true,
+            rangemode: "tozero",
+            gridcolor: "#e4edf3",
+            zeroline: false,
+          },
         },
         { displayModeBar: false, responsive: true },
       );
@@ -162,11 +170,23 @@ export function Analytics({ page }: { page: string }) {
     </>
   );
 }
+function compact(n: number) {
+  const divisor = n >= 1e6 ? 1e6 : n >= 1000 ? 1000 : 1;
+  if (divisor === 1) return money(n);
+  return (
+    "R$ " +
+    (n / divisor).toLocaleString("pt-BR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }) +
+    (divisor === 1000 ? " Mil" : " Mi")
+  );
+}
 function Results({ d, page }: { d: Stats; page: string }) {
   const cards = [
     ["Total de Processos", d.total, Files],
     ["Pacientes Ativos", d.pacientes, Users],
-    ["Custo Total", money(d.custo), Wallet],
+    ["Custo Total", compact(d.custo), Wallet],
     ["Tempo Médio", Math.round(d.tempo) + " dias", Clock],
     [
       "Taxa de Procedência",
@@ -179,11 +199,22 @@ function Results({ d, page }: { d: Stats; page: string }) {
   return (
     <>
       <div className="cards">
-        {cards.map(([title, value, Icon]) => (
+        {cards.map(([title, value, Icon], i) => (
           <article key={title}>
             <Icon size={20} />
             {title}
             <strong>{value}</strong>
+            <small>
+              {
+                [
+                  "Processos no recorte",
+                  "Pessoas distintas",
+                  money(d.custo),
+                  "Média de tramitação",
+                  "Procedentes ÷ julgados",
+                ][i]
+              }
+            </small>
           </article>
         ))}
       </div>
@@ -196,6 +227,40 @@ function Results({ d, page }: { d: Stats; page: string }) {
           jurídica.
         </article>
       )}
+      <article>
+        <h2>Como interpretar os resultados</h2>
+        <div className="secondary">
+          <div>
+            Parcialmente procedentes
+            <strong>
+              {d.procedencia_parcial == null
+                ? "Não se aplica"
+                : d.procedencia_parcial.toLocaleString("pt-BR", {
+                    maximumFractionDigits: 1,
+                  }) + "%"}
+            </strong>
+          </div>
+          <div>
+            Pendentes de julgamento<strong>{d.pendentes}</strong>
+          </div>
+          <div>
+            Acordos<strong>{d.acordos}</strong>
+          </div>
+        </div>
+        <p>
+          Dos {d.julgados} julgados de mérito, apenas os procedentes entram no
+          numerador. Há {d.pendentes} pendentes e {d.acordos} acordos fora do
+          cálculo. Uma decisão favorável não confirma a entrega.
+        </p>
+        <p>
+          Ticket médio de {money(d.ticket)} · {d.urgentes} urgentes ·{" "}
+          {Number(d.liminar).toFixed(1)}% com liminar
+        </p>
+        <small>
+          Grupos com menos de cinco pacientes ficam ocultos. Se houver apenas
+          um, ocultamos também o menor grupo restante.
+        </small>
+      </article>{" "}
       <div className="charts">
         {page === "Pacientes" ? (
           <Plot title="Pacientes por década de idade" series={d.ages} />
@@ -226,21 +291,6 @@ function Results({ d, page }: { d: Stats; page: string }) {
           <Plot title="Desfecho processual" series={d.results} />
         )}
       </div>
-      <article>
-        <h2>Como interpretar os resultados</h2>
-        <p>
-          Dos {d.julgados} julgados de mérito, apenas os procedentes entram no
-          numerador. Há {d.pendentes} pendentes e {d.acordos} acordos fora do
-          cálculo. Uma decisão favorável não confirma a entrega.
-        </p>
-        <p>
-          Ticket médio de {money(d.ticket)} · {d.urgentes} urgentes ·{" "}
-          {Number(d.liminar).toFixed(1)}% com liminar
-        </p>
-        <small>
-          Grupos com menos de cinco pacientes ficam ocultos nos gráficos.
-        </small>
-      </article>
     </>
   );
 }

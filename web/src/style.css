@@ -285,3 +285,41 @@ p {
 .credentials code {
   overflow-wrap: anywhere;
 }
+.cards article {
+  border-top: 2px solid var(--tone, #166ab6);
+  background: linear-gradient(145deg, white 65%, #f7fafd);
+}
+.cards article:nth-child(2),
+.cards article:nth-child(3) {
+  --tone: #087f70;
+}
+.cards article:nth-child(4) {
+  --tone: #ac6306;
+}
+.cards article:nth-child(5) {
+  --tone: #7450bc;
+}
+.cards svg {
+  color: var(--tone, #166ab6);
+  padding: 0.45rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: color-mix(in srgb, currentColor 10%, white);
+  border-radius: 10px;
+}
+.cards small {
+  display: block;
+  font-size: 0.76rem;
+  margin-top: 0.45rem;
+}
+.secondary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+.secondary div {
+  padding: 0.8rem 1rem;
+  border: 1px solid #d9e6f0;
+  border-radius: 12px;
+  font-size: 0.88rem;
+}

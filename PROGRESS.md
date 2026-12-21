@@ -157,3 +157,7 @@ Migração 003, seed, API, jurisdiction.py e componentes React. Movimentações 
 ## Importação sintética e ensaio local
 
 backend/imports.py valida a aba base_processos e as colunas obrigatórias, restringe a amostras fictícias conhecidas e usa transação por lote. backend/test_imports.py validou rejeições e rollback em PostgreSQL. 14 testes aprovados. A importação ainda não está exposta à interface. Não carregar dados reais. backend/load_check.py validou 80 consultas a oito clientes concorrentes, p95 local 294 ms. Isso não mede capacidade de produção. pip-audit apontou pip 25.0.1, atualizado localmente para 26.3.1, nova auditoria sem achados conhecidos.
+
+## Comparação visual com PETSUS 5b371a7
+
+Executado o renderizador Streamlit original de Visão Geral isolado, com dados sintéticos, em Chromium. Os cartões mostram 90 processos, 30 pessoas, R$ 265,6 mil, 35 dias e 33,3% de procedência. Reproduzidos os três indicadores explicativos (33,3% parciais, 18 pendentes e 18 acordos), cores, ordem e orientação de barras em web/src. Corrigida a supressão complementar de grupo único em backend/api.py com regressão. 15 testes Python, 2 Vitest e 2 Playwright aprovados. O teste de referência abrange o renderizador da visão geral e não toda a navegação do legado.

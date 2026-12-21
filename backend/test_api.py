@@ -104,3 +104,11 @@ def test_jurisdiction():
         )
     assert jurisdiction("Não incorporado", "", 999999, 2027) == "Não classificada"
     assert jurisdiction("CEAF", "1A", 1, 2025) == "Justiça Federal"
+
+
+def test_complementary():
+    from api import publishable
+
+    assert publishable([("a", 120, 4), ("b", 130, 6), ("c", 100, 7)]) == {"c": 100}
+    assert publishable([("a", 2, 2), ("b", 1, 1), ("c", 5, 5)]) == {"c": 5}
+    assert publishable([("a", 5, 5), ("b", 5, 5)]) == {"a": 5, "b": 5}
