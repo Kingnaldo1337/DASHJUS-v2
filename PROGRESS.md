@@ -196,3 +196,7 @@ backend/batches.py, imports.py e web/src/Import.tsx permitem baixar um modelo po
 ## Reprodutibilidade
 
 backend/requirements.lock fixa as versões resolvidas para Python 3.12 em Linux. O npm recusou a combinação de typescript-eslint com TypeScript 7 por incompatibilidade de versões. Adotado Oxlint com React e acessibilidade, sem ignorar avisos. Corrigidas as saídas semânticas, a inicialização de estado e a consulta de filtros. Build TypeScript, lint frontend, pip check e dois testes Vitest aprovados. CI e Dockerfile atualizados.
+
+## Navegação do gestor
+
+web/e2e/navigation.spec.ts percorreu o menu de 11 destinos em Chromium, verificou os gráficos por área, buscou o processo sintético 121, conferiu a ausência de cadastro no seletor aberto e testou o questionário de usabilidade com resultado 50/100. Teste aprovado em Vite e no build estático do Compose. docs/validacao.md contém o roteiro de aceite manual e lacunas de cobertura.

@@ -1,0 +1,24 @@
+# Roteiro de aceite da demonstração
+
+Cada verificação exige dados fictícios e a mesma revisão da aplicação. As amostras usam 31/12/2025 como data de referência. Não substituir a carga pelo Excel original. Os testes de banco usam uma base descartável. A execução de demonstração usa a base persistente dashjus_demo. Os fluxos do navegador podem criar eventos e avaliações sintéticas.
+
+| Área | Evidência automatizada | O que ainda precisa ser conferido |
+|---|---|---|
+| Indicadores | compare_reference.py, test_api.py e portals.spec.ts | Grupos complementares em consultas sucessivas, empates, recortes sem referência e arredondamentos |
+| Perfis e sessões | test_api.py, access.spec.ts, portals.spec.ts | Recuperação institucional, suspensão simultânea, trilha de falhas, tempos de inatividade e HTTPS |
+| Excel | test_imports.py e access.spec.ts | Mapeamento de campos institucionais, limites operacionais, carga concorrente e validação pelo curador |
+| Judicial e saúde | compare_reference.py, test_tracking.py | Eventos manuais, cancelamento, intimações e continuidade de tratamento em todos os tipos de fluxo |
+| Portal do paciente | portals.spec.ts | Revisão humana de leitura simples, PDF acessível e tradução real |
+| Gestão | navigation.spec.ts e access.spec.ts | Administração de municípios e permissões delegadas, edição de vínculos e política de retenção |
+| Ajuda | test_api.py e portals.spec.ts | Canais institucionais, tutorial guiado e compatibilidade do VLibras no ambiente autorizado |
+| Segurança | Ruff, Oxlint, npm audit, pip-audit, testes de autorização | Análise independente, gestão de segredos, auditoria externa e plano de incidentes |
+| Operação | verify-restore, load_check.py e Compose | Dimensionar concorrência institucional e medir RTO e RPO com cópia cifrada externa |
+
+## Comparação manual
+
+1. Use a mesma data de referência e a mesma coorte nos dois sistemas. Registre versão, filtros, totais, numeradores, denominadores e resultados ausentes.
+2. Confira as telas em 390 e 1440 pixels. Avalie teclado, foco, ampliação, contraste, leitores de tela, redundância textual dos gráficos e navegação sem mouse.
+3. Cruze dois municípios e dois pacientes fictícios. A troca de perfil deve invalidar a sessão anterior. Consulte PDF e histórico de um processo fora do vínculo e confirme a recusa.
+4. Veja em separado a lista operacional e os agregados. Se uma única célula tiver menos de cinco pessoas distintas, outra célula deve ficar oculta. Não registrar dados sensíveis em capturas.
+5. Valide custos com a fonte e a autoridade responsável antes de qualquer interpretação. Simulações de responsabilidade e competência não constituem orientação jurídica.
+6. Registre a evidência no PROGRESS.md. Mantenha a homologação separada da demonstração e não use o script de desenvolvimento como infraestrutura de produção.
