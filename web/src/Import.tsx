@@ -1,3 +1,4 @@
+import { sessionDeadline } from "./client";
 import { useState } from "react";
 export function Import() {
   const [message, set] = useState("");
@@ -42,6 +43,7 @@ export function Import() {
               );
               return;
             }
+            sessionDeadline(r);
             const count = (await r.json()).inserted;
             set(
               "Registros importados: " +

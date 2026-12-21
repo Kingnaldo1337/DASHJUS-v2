@@ -5,7 +5,7 @@ Cada verificação exige dados fictícios e a mesma revisão da aplicação. As 
 | Área | Evidência automatizada | O que ainda precisa ser conferido |
 |---|---|---|
 | Indicadores | compare_reference.py, test_api.py e portals.spec.ts | Grupos complementares em consultas sucessivas, empates, recortes sem referência e arredondamentos |
-| Perfis e sessões | test_api.py, access.spec.ts, portals.spec.ts | Recuperação institucional, suspensão simultânea, trilha de falhas, tempos de inatividade e HTTPS |
+| Perfis e sessões | test_api.py, access.spec.ts, portals.spec.ts | Recuperação institucional, suspensão simultânea, trilha de falhas, revisão dos prazos de inatividade e HTTPS |
 | Excel | test_imports.py e access.spec.ts | Mapeamento de campos institucionais, limites operacionais, carga concorrente e validação pelo curador |
 | Judicial e saúde | compare_reference.py, test_tracking.py | Eventos manuais, cancelamento, intimações e continuidade de tratamento em todos os tipos de fluxo |
 | Portal do paciente | portals.spec.ts | Revisão humana de leitura simples, PDF acessível e tradução real |

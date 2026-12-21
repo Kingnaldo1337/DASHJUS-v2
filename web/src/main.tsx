@@ -309,18 +309,27 @@ function App() {
       select(0);
       fail("Sessão encerrada. Entre novamente.");
     };
+    let deadline = Date.parse(user.deadline);
+    const absolute = Date.parse(user.expires);
     const check = () => {
-      if (Date.now() >= Date.parse(user.expires)) expire();
+      if (Date.now() >= deadline) expire();
     };
-    const timer = window.setTimeout(
-      expire,
-      Math.max(0, Date.parse(user.expires) - Date.now()),
-    );
+    let timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()));
+    const renew = (event: Event) => {
+      const next = Math.min(absolute, (event as CustomEvent<number>).detail);
+      if (next > deadline) {
+        deadline = next;
+        clearTimeout(timer);
+        timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()));
+      }
+    };
+    window.addEventListener("session-deadline", renew);
     window.addEventListener("session-ended", expire);
     document.addEventListener("visibilitychange", check);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("session-ended", expire);
+      window.removeEventListener("session-deadline", renew);
       document.removeEventListener("visibilitychange", check);
     };
   }, [user]);

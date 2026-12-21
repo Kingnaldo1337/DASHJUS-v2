@@ -1,3 +1,10 @@
+export function sessionDeadline(response: Response) {
+  const deadline = response.headers.get("X-Session-Deadline");
+  if (deadline)
+    window.dispatchEvent(
+      new CustomEvent("session-deadline", { detail: Date.parse(deadline) }),
+    );
+}
 export async function api(path: string, body?: object) {
   const r = await fetch(
     "/api/" + path,
@@ -17,6 +24,7 @@ export async function api(path: string, body?: object) {
   if (r.status === 401) throw Error("Sessão encerrada. Entre novamente.");
   if (!r.ok)
     throw Error("Não foi possível concluir a consulta. Verifique os filtros.");
+  sessionDeadline(r);
   return r.json();
 }
 export type Claim = {
@@ -38,6 +46,7 @@ export type Claim = {
 };
 export type Profile = {
   expires: string;
+  deadline: string;
   city: string;
   role: string;
   claims: Claim[];

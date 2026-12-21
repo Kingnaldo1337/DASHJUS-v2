@@ -42,6 +42,8 @@ async def security(request: Request, call_next):
         ):
             return Response(status_code=413)
     response = await call_next(request)
+    if response.status_code < 300 and hasattr(request.state, "deadline"):
+        response.headers["X-Session-Deadline"] = request.state.deadline.isoformat()
     response.headers["Referrer-Policy"] = "no-referrer"
     if request.url.path == "/libras.html":
         response.headers["Content-Security-Policy"] = (
@@ -82,7 +84,11 @@ def user(request: Request, c=Depends(db, scope="function")):
     row = (
         c.execute(
             text(
-                "select a.id,a.role,a.city,a.patient,city.name,s.expires from account a join city on city.id=a.city join session s on s.actor=a.id where a.active and s.token=:t and s.expires>now() and s.secure_mode=:mode"
+                """select a.id,a.role,a.city,a.patient,city.name,s.expires,s.idle_until,
+                s.idle_until<now()+interval '14 minutes 45 seconds' as renew
+                from account a join city on city.id=a.city join session s on s.actor=a.id
+                where a.active and s.token=:t and least(s.expires,s.idle_until)>now()
+                and s.secure_mode=:mode"""
             ),
             {"t": digest(request), "mode": locked()},
         )
@@ -91,6 +97,16 @@ def user(request: Request, c=Depends(db, scope="function")):
     )
     if not row:
         raise HTTPException(401)
+    until = row.idle_until
+    if row.renew:
+        until = c.scalar(
+            text("""update session set idle_until=greatest(idle_until,now()+interval '15 minutes')
+           where token=:t and least(expires,idle_until)>clock_timestamp() returning idle_until"""),
+            {"t": digest(request)},
+        )
+        if not until:
+            raise HTTPException(401)
+    request.state.deadline = min(row.expires, until)
     return row
 
 
@@ -159,12 +175,14 @@ def create_session(handle, request, response, c):
     if not actor:
         raise HTTPException(403)
     c.execute(
-        text("delete from session where expires<=now() or token=:t"),
+        text("delete from session where least(expires,idle_until)<=now() or token=:t"),
         {"t": digest(request)},
     )
     token = token_urlsafe(32)
     c.execute(
-        text("insert into session values(:t,:a,now()+interval '30 minutes',:mode)"),
+        text(
+            "insert into session(token,actor,expires,secure_mode) values(:t,:a,now()+interval '30 minutes',:mode)"
+        ),
         {"t": sha256(token.encode()).hexdigest(), "a": actor, "mode": locked()},
     )
     response.set_cookie(
@@ -206,7 +224,7 @@ def timeline(row):
 
 
 @app.get("/api/home")
-def home(u=Depends(user), c=Depends(db, scope="function")):
+def home(request: Request, u=Depends(user), c=Depends(db, scope="function")):
     rows = (
         c.execute(
             text(
@@ -222,6 +240,7 @@ def home(u=Depends(user), c=Depends(db, scope="function")):
     return {
         "role": u.role,
         "expires": u.expires,
+        "deadline": request.state.deadline,
         "city": u.name,
         "claims": [public_claim(r) for r in rows],
     }

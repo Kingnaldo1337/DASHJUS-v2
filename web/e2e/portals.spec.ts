@@ -105,3 +105,19 @@ test("Combina filtros e suprime grupos pequenos", async ({ page }) => {
   await page.getByText("Limpar", { exact: true }).click();
   await expect(page.getByText("90", { exact: true })).toBeVisible();
 });
+
+test("Oculta dados após inatividade antes do limite absoluto", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/");
+  await page.getByText("Portal do paciente").click();
+  await expect(page.getByText("2. Veja como está agora")).toBeVisible();
+  await page.clock.fastForward(14 * 60 * 1000);
+  await expect(page.getByText("2. Veja como está agora")).toBeVisible();
+  await page.clock.fastForward(2 * 60 * 1000);
+  await expect(
+    page.getByText("Sessão encerrada. Entre novamente."),
+  ).toBeVisible();
+  await expect(page.getByText("2. Veja como está agora")).toHaveCount(0);
+});

@@ -313,3 +313,34 @@ def test_session_committed_before_response():
             send,
         )
     )
+
+
+def test_idle_timeout_and_absolute_cap():
+    from hashlib import sha256
+
+    from sqlalchemy import text
+
+    from database import engine
+
+    c = login("paciente")
+    token = sha256(c.cookies["dj"].encode()).hexdigest()
+
+    def age(sql):
+        with engine.begin() as conn:
+            conn.execute(
+                text("update session set " + sql + " where token=:token"),
+                {"token": token},
+            )
+
+    original = c.get("/api/home").json()
+    assert original["deadline"] < original["expires"]
+    age("idle_until=now()+interval '1 minute'")
+    refreshed = c.get("/api/home").json()
+    assert refreshed["deadline"] >= original["deadline"]
+    assert refreshed["expires"] == original["expires"]
+    age("expires=now()+interval '1 minute'")
+    capped = c.get("/api/home").json()
+    assert capped["deadline"] == capped["expires"]
+    age("idle_until=now()-interval '1 second'")
+    for route in ("home", "pdf/1"):
+        assert c.get("/api/" + route).status_code == 401

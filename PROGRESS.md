@@ -238,3 +238,13 @@ verify-restore e scripts/backup_demo.py geraram cópia cifrada e validaram duas 
 Migração 009, prevention.py e tracking.py reproduzem causas simuladas, disponibilidade e classificação para revisão humana. API, distributions.py e Analytics.tsx exibem estatísticas e orientações das causas publicáveis. Em Vila Aurora há 44 de 90 processos potencialmente evitáveis (48,9%). A revisão em Chromium mostrou que o total disponível permitia deduzir uma categoria pequena. A supressão complementar passou a operar dentro de cada combinação de disponibilidade e evitabilidade. test_prevention.py cobre a regressão. Não há garantia contra inferência entre consultas sucessivas.
 
 compare_reference.py confirmou os indicadores e grupos nos oito recortes da amostra. Passaram 28 testes Python, 4 Vitest, Ruff, Oxlint, build e o fluxo protegido de verify-access. O ensaio local de 80 requisições teve p95 de 186 ms. npm audit e pip-audit sobre o lock não apontaram vulnerabilidades conhecidas. Há aviso de depreciação do cliente HTTP de testes.
+
+## Expiração por inatividade
+
+A revisão de triagem passou em nove jornadas no Docker Compose. Em seguida, a migração 010 e api.py passaram a limitar sessões a 15 minutos ociosos e 30 minutos absolutos. Renovação por consulta autenticada com granularidade de 15 segundos. São parâmetros de desenvolvimento sujeitos à validação institucional. O cliente remove dados ao atingir o prazo comunicado pelo servidor. Limitações entre abas e downloads em docs/privacidade.md.
+
+Na revisão 010 passaram 29 testes Python, quatro Vitest, Ruff, Oxlint, build, dez jornadas em Chromium no Vite e uma no modo protegido. test_api.py verificou renovação, limite absoluto e rejeição após inatividade. portals.spec.ts verificou a tela antes e depois da expiração. verify-restore confirmou 12 tabelas idênticas após a migração. O workflow agora inclui o ensaio, ainda sem execução remota.
+
+## Retomada
+
+Iniciar com ./dev e repetir a sequência do README. Próximas tarefas de paridade incluem mapear dimensões socioeconômicas e geográficas da referência, criar cenários fictícios, validar os indicadores e a supressão entre filtros. A gestão de municípios, delegação de permissões e homologação institucional continuam pendentes. Manter a demonstração isolada.
