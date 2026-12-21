@@ -137,3 +137,7 @@ Infraestrutura — ./dev test aplicou Alembic 001 em PostgreSQL 16 e verificou a
 
 Conferir os fluxos com dados sintéticos e ampliar
 o inventário de funcionalidades para orientar a migração.
+
+## API de demonstração
+
+backend/api.py e test_api.py implementam escopo por município e paciente, sessões de demonstração, métricas, PDF básico, avaliação e eventos. Quatro testes aprovados em PostgreSQL, incluindo negações. Aviso de depreciação httpx. Na base de Vila Aurora (90 processos), os 12 campos comuns da API e de petsus/data/metrics.py em 5b371a7 coincidiram com erro inferior a 0,000001. Não há autenticação institucional. O seletor de perfil é exclusivo do banco sintético.

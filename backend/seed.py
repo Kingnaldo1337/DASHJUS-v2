@@ -1,5 +1,6 @@
-from database import engine
 from sqlalchemy import text
+
+from database import engine
 
 
 def seed():

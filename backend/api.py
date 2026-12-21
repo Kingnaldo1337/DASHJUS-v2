@@ -1,0 +1,248 @@
+from datetime import date
+from hashlib import sha256
+from io import BytesIO
+from secrets import token_urlsafe
+from typing import Literal
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from pydantic import BaseModel, Field
+from reportlab.pdfgen.canvas import Canvas
+from sqlalchemy import text
+
+from database import engine
+
+app = FastAPI(docs_url=None, redoc_url=None)
+app.add_middleware(
+    TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
+)
+
+
+@app.middleware("http")
+async def security(request: Request, call_next):
+    if request.method != "GET" and (
+        request.headers.get("x-dashjus") != "1"
+        or request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
+    ):
+        return Response(status_code=403)
+    response = await call_next(request)
+    response.headers.update(
+        {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+        }
+    )
+    return response
+
+
+def db():
+    with engine.begin() as c:
+        yield c
+
+
+def digest(request):
+    return sha256(request.cookies.get("dj", "").encode()).hexdigest()
+
+
+def audit(c, actor, event):
+    c.execute(
+        text("insert into audit(actor,event) values(:a,:e)"), {"a": actor, "e": event}
+    )
+
+
+def user(request: Request, c=Depends(db)):
+    row = (
+        c.execute(
+            text(
+                "select a.*,city.name from account a join city on city.id=a.city join session s on s.actor=a.id where s.token=:t and s.expires>now()"
+            ),
+            {"t": digest(request)},
+        )
+        .mappings()
+        .first()
+    )
+    if not row:
+        raise HTTPException(401)
+    return row
+
+
+@app.post("/api/demo/{handle}")
+def demo(
+    handle: Literal["paciente", "gestor", "paciente2", "gestor2"],
+    request: Request,
+    response: Response,
+    c=Depends(db),
+):
+    actor = c.execute(
+        text("select id from account where handle=:h"), {"h": handle}
+    ).scalar_one()
+    c.execute(
+        text("delete from session where expires<=now() or token=:t"),
+        {"t": digest(request)},
+    )
+    token = token_urlsafe(32)
+    c.execute(
+        text("insert into session values(:t,:a,now()+interval '30 minutes')"),
+        {"t": sha256(token.encode()).hexdigest(), "a": actor},
+    )
+    response.set_cookie(
+        "dj", token, httponly=True, samesite="strict", max_age=1800, path="/api"
+    )
+    audit(c, actor, "Entrada na demonstração")
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def logout(request: Request, response: Response, c=Depends(db)):
+    c.execute(text("delete from session where token=:t"), {"t": digest(request)})
+    response.delete_cookie("dj", path="/api")
+
+
+scope = " from claim k join person p on p.id=k.patient where p.city=:city and (:role='gestor' or k.patient=:patient)"
+
+
+def params(u):
+    return {"city": u.city, "role": u.role, "patient": u.patient or -1}
+
+
+@app.get("/api/home")
+def home(u=Depends(user), c=Depends(db)):
+    rows = (
+        c.execute(
+            text(
+                "select k.id,filed,outcome,health,demand,item,urgent,injunction"
+                + scope
+                + " order by filed desc,k.id"
+            ),
+            params(u),
+        )
+        .mappings()
+        .all()
+    )
+    return {"role": u.role, "city": u.name, "claims": [dict(r) for r in rows]}
+
+
+@app.get("/api/metrics")
+def metrics(
+    start: date = date.min,
+    end: date = date.max,
+    demand: str = "",
+    u=Depends(user),
+    c=Depends(db),
+):
+    if u.role != "gestor":
+        raise HTTPException(403)
+    if start > end:
+        raise HTTPException(422)
+    where = (
+        scope + " and filed between :start and :end and (:demand='' or demand=:demand)"
+    )
+    args = dict(**params(u), start=start, end=end, demand=demand)
+    row = (
+        c.execute(
+            text(
+                """select count(*) total,count(distinct patient) pacientes,sum(cost) custo,avg(cost) ticket,avg(days) tempo,
+ count(*) filter(where urgent) urgentes,100.0*avg(injunction::int) liminar,
+ count(*) filter(where outcome in ('Procedente','Parcialmente procedente','Improcedente')) julgados,
+ count(*) filter(where outcome='Procedente') integral,count(*) filter(where outcome='Parcialmente procedente') parcial,
+ count(*) filter(where outcome='Em andamento') pendentes,count(*) filter(where outcome='Acordo') acordos"""
+                + where
+            ),
+            args,
+        )
+        .mappings()
+        .one()
+    )
+    if row.pacientes < 5:
+        return {"protected": True}
+    data = dict(row)
+    for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:
+        data[key] = 100 * row[field] / row.julgados if row.julgados else None
+    for key, expr in [
+        ("months", "to_char(filed,'YYYY-MM')"),
+        ("results", "outcome"),
+        ("items", "item"),
+        ("ages", "(age/10*10)::text"),
+    ]:
+        count = "count(distinct patient)" if key == "ages" else "count(*)"
+        data[key] = dict(
+            c.execute(
+                text(
+                    f"select {expr},{count}"
+                    + where
+                    + " group by 1 having count(distinct patient)>=5 order by 1"
+                ),
+                args,
+            ).all()
+        )
+    return data
+
+
+@app.get("/api/pdf/{claim}")
+def pdf(claim: int, u=Depends(user), c=Depends(db)):
+    row = (
+        c.execute(
+            text("select k.*" + scope + " and k.id=:id"), dict(**params(u), id=claim)
+        )
+        .mappings()
+        .first()
+    )
+    if not row:
+        raise HTTPException(404)
+    audit(c, u.id, "Resumo PDF")
+    buf = BytesIO()
+    doc = Canvas(buf)
+    for i, line in enumerate(
+        [
+            "DASHJUS | Demonstração sintética",
+            f"Processo {claim} | {row.filed}",
+            row.item,
+            "Justiça: " + row.outcome,
+            "Saúde: " + row.health,
+            "Sem validade clínica ou jurídica.",
+        ]
+    ):
+        doc.drawString(48, 780 - 32 * i, line)
+    doc.save()
+    return Response(
+        buf.getvalue(),
+        media_type="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=resumo.pdf"},
+    )
+
+
+class Rating(BaseModel):
+    rating: int = Field(ge=1, le=5)
+
+
+@app.post("/api/feedback")
+def feedback(data: Rating, u=Depends(user), c=Depends(db)):
+    c.execute(
+        text("insert into feedback(actor,rating) values(:a,:r)"),
+        {"a": u.id, "r": data.rating},
+    )
+    return {"ok": True}
+
+
+@app.get("/api/admin")
+def admin(u=Depends(user), c=Depends(db)):
+    if u.role != "gestor":
+        raise HTTPException(403)
+    return {
+        "events": [
+            dict(r)
+            for r in c.execute(
+                text(
+                    "select event,at,role from audit join account on actor=account.id where city=:city order by at desc limit 20"
+                ),
+                params(u),
+            ).mappings()
+        ],
+        "rating": c.execute(
+            text(
+                "select avg(rating) from feedback join account on actor=account.id where city=:city"
+            ),
+            params(u),
+        ).scalar(),
+    }

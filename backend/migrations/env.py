@@ -1,4 +1,5 @@
 from alembic import context
+
 from database import engine
 
 with engine.begin() as conn:
