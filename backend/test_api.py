@@ -188,3 +188,18 @@ def test_security_headers():
         ).status_code
         == 403
     )
+
+
+def test_filters():
+    c = login("gestor")
+    assert c.get("/api/metrics?urgent=true").json()["total"] == 21
+    assert (
+        c.get("/api/metrics?outcome=Acordo&outcome=Improcedente").json()["total"] == 36
+    )
+    assert c.get("/api/metrics?outcome=Acordo&demand=Exame").json() == {
+        "protected": True
+    }
+    assert c.get("/api/metrics?min_age=45&max_age=22").status_code == 422
+    assert c.get("/api/metrics?component=CEAF").json()["total"] == 15
+    assert c.get("/api/metrics?outcome=Acordo").json()["procedencia"] is None
+    assert c.get("/api/metrics?city=2").status_code == 422

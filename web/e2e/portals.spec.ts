@@ -8,7 +8,7 @@ for (const width of [390, 1440]) {
     await page.goto("/");
     await page.getByText("Portal do gestor").click();
     await expect(page.getByText("90", { exact: true })).toBeVisible();
-    await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(4);
     expect(
       await page
         .locator("nav button")
@@ -77,12 +77,28 @@ test("Ajuda isolada e relato", async ({ page }) => {
   await expect(page.getByText("Relato recebido.")).toBeVisible();
 });
 
-test("Limpa os dados exibidos ao expirar a sessão",async({page})=>{
- await page.clock.install()
- await page.goto('/')
- await page.getByText('Portal do paciente').click()
- await expect(page.getByText("2. Veja como está agora")).toBeVisible()
- await page.clock.fastForward(31*60*1000)
- await expect(page.getByText("Sessão encerrada. Entre novamente.")).toBeVisible()
- await expect(page.getByText("2. Veja como está agora")).toHaveCount(0)
-})
+test("Limpa os dados exibidos ao expirar a sessão", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await page.getByText("Portal do paciente").click();
+  await expect(page.getByText("2. Veja como está agora")).toBeVisible();
+  await page.clock.fastForward(31 * 60 * 1000);
+  await expect(
+    page.getByText("Sessão encerrada. Entre novamente."),
+  ).toBeVisible();
+  await expect(page.getByText("2. Veja como está agora")).toHaveCount(0);
+});
+
+test("Combina filtros e suprime grupos pequenos", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Portal do gestor").click();
+  await page.getByText("Filtros avançados").click();
+  await page.getByLabel("Acordo", { exact: true }).check();
+  await page.getByText("Aplicar filtros").click();
+  await expect(page.getByText("Não se aplica", { exact: true })).toHaveCount(2);
+  await page.getByRole("combobox", {name:"Demanda",exact:true}).selectOption("Exame");
+  await page.getByText("Aplicar filtros").click();
+  await expect(page.getByText(/Recorte protegido/)).toBeVisible();
+  await page.getByText("Limpar", { exact: true }).click();
+  await expect(page.getByText("90", { exact: true })).toBeVisible();
+});

@@ -184,3 +184,7 @@ Migração 006, backend/support.py, web/src/Support.tsx e content.ts. Relatos ca
 ## Separação dos modos e sessões
 
 O modo protegido agora usa outro projeto Compose, volume PostgreSQL, porta 55434 e credencial local. Uma ativação de teste de gestor2 produziu uma conta com hash no protegido e nenhuma correspondente com hash no demonstrativo. Convite consumido e arquivo de teste removido. A API limita corpos e oculta parâmetros SQL de exceções. O cliente limpa a tela ao expirar a sessão. Pytest 19 aprovados, Playwright protegido 1 aprovado, relógio simulado 1 aprovado. A política CSP do build estático precisa ser avaliada na homologação.
+
+## Filtros analíticos
+
+backend/filters.py, API e Analytics.tsx aplicam intervalo inclusivo, desfechos múltiplos, liminar, urgência, idade, componente e competência. Gráficos de tipo, item e custo por demanda. Pytest 20 aprovados. Build aprovado. Quatro jornadas no navegador passaram, a quinta esgotou o tempo ao localizar Demanda pelo texto do rótulo. Após usar a função e nome acessíveis da caixa de seleção, a jornada de supressão e limpeza passou isoladamente.

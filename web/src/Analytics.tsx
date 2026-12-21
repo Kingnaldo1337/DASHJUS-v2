@@ -18,6 +18,8 @@ type Stats = {
   protected?: boolean;
   months: Series;
   items: Series;
+  demands: Series;
+  demandCost: Series;
   ages: Series;
   courts: Series;
   components: Series;
@@ -124,7 +126,7 @@ export function Analytics({ page }: { page: string }) {
           e.preventDefault();
           const q = new URLSearchParams();
           new FormData(e.currentTarget).forEach((v, k) => {
-            if (v) q.set(k, String(v));
+            if (v) q.append(k, String(v));
           });
           set(q.toString());
         }}
@@ -154,6 +156,60 @@ export function Analytics({ page }: { page: string }) {
         <button type="reset" className="sub">
           Limpar
         </button>
+        <details className="extra">
+          <summary>Filtros avançados</summary>
+          <fieldset>
+            <legend>Desfecho · escolha uma ou mais opções</legend>
+            {[
+              "Procedente",
+              "Parcialmente procedente",
+              "Improcedente",
+              "Acordo",
+              "Em andamento",
+            ].map((x) => (
+              <label key={x}>
+                <input type="checkbox" name="outcome" value={x} />
+                {x}
+              </label>
+            ))}
+          </fieldset>
+          <div className="filter-grid">
+            {["urgent", "granted"].map((k) => (
+              <label key={k}>
+                {k === "urgent" ? "Pedido urgente" : "Liminar concedida"}
+                <select name={k}>
+                  <option value="">Todos</option>
+                  <option value="true">Sim</option>
+                  <option value="false">Não</option>
+                </select>
+              </label>
+            ))}
+            <label>
+              Idade mínima
+              <input type="number" name="min_age" min="0" max="119" />
+            </label>
+            <label>
+              Idade máxima
+              <input type="number" name="max_age" min="0" max="119" />
+            </label>
+            <label>
+              Componente SUS
+              <select name="component">
+                <option value="">Todos</option>
+                <option>CEAF</option>
+                <option>Não incorporado</option>
+              </select>
+            </label>
+            <label>
+              Competência judicial
+              <select name="court">
+                <option value="">Todas</option>
+                <option>Justiça Federal</option>
+                <option>Justiça Estadual</option>
+              </select>
+            </label>
+          </div>
+        </details>
       </form>
       {error ? (
         <p role="alert">{error}</p>
@@ -280,7 +336,9 @@ function Results({ d, page }: { d: Stats; page: string }) {
         ) : (
           <Plot title="Evolução mensal dos processos" series={d.months} line />
         )}
-        {page === "Demandas" ? (
+        {page === "Custos" ? (
+          <Plot title="Custo por tipo de demanda (R$)" series={d.demandCost} />
+        ) : page === "Demandas" ? (
           <Plot title="Itens demandados" series={d.items} />
         ) : ["Medicamentos", "Competência"].includes(page) ? (
           <Plot
@@ -291,6 +349,12 @@ function Results({ d, page }: { d: Stats; page: string }) {
           <Plot title="Desfecho processual" series={d.results} />
         )}
       </div>
+      {page === "Visão Geral" && (
+        <div className="charts">
+          <Plot title="Tipos de demanda" series={d.demands} />
+          <Plot title="Itens mais demandados" series={d.items} />
+        </div>
+      )}
     </>
   );
 }

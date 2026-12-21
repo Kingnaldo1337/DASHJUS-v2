@@ -1,9 +1,8 @@
-from datetime import date
 from hashlib import sha256
 from secrets import token_urlsafe
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
@@ -11,6 +10,7 @@ from sqlalchemy import text
 
 from access import Credentials, Enrollment, authenticate, locked
 from database import engine
+from filters import Filters
 from support import routes
 from tracking import guidance, render_summary
 
@@ -221,20 +221,20 @@ def publishable(rows):
 
 @app.get("/api/metrics")
 def metrics(
-    start: date = date.min,
-    end: date = date.max,
-    demand: str = "",
+    filters: Annotated[Filters, Query()],
     u=Depends(user),
     c=Depends(db),
 ):
     if u.role != "gestor":
         raise HTTPException(403)
-    if start > end:
-        raise HTTPException(422)
+    conditions, args = filters.sql()
     where = (
-        scope + " and filed between :start and :end and (:demand='' or demand=:demand)"
+        scope.replace(
+            " from claim k", " from claim k left join treatment t on t.claim_id=k.id"
+        )
+        + conditions
     )
-    args = dict(**params(u), start=start, end=end, demand=demand)
+    args.update(params(u))
     row = (
         c.execute(
             text(
@@ -263,16 +263,16 @@ def metrics(
         ("courts", "t.jurisdiction"),
         ("components", "t.component"),
         ("items", "item"),
+        ("demandCost", "demand"),
+        ("demands", "demand"),
         ("ages", "(age/10*10)::text"),
     ]:
         count = "count(distinct patient)" if key == "ages" else "count(*)"
         clause = where
-        if key == "monthlyCost":
+        if key in ("monthlyCost", "demandCost"):
             count = "sum(cost)"
         if key in ("courts", "components"):
-            clause = where.replace(
-                " from claim k", " from claim k join treatment t on t.claim_id=k.id"
-            )
+            clause = where + " and t.claim_id is not null"
         data[key] = publishable(
             c.execute(
                 text(
