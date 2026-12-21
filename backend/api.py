@@ -84,7 +84,7 @@ def user(request: Request, c=Depends(db, scope="function")):
     row = (
         c.execute(
             text(
-                """select a.id,a.role,a.city,a.patient,city.name,s.expires,s.idle_until,
+                """select a.id,a.role,a.city,a.patient,city.name,city.uf,city.region,s.expires,s.idle_until,
                 s.idle_until<now()+interval '14 minutes 45 seconds' as renew
                 from account a join city on city.id=a.city join session s on s.actor=a.id
                 where a.active and s.token=:t and least(s.expires,s.idle_until)>now()
@@ -268,7 +268,7 @@ def export(
     c=Depends(db, scope="function"),
 ):
     where, args = analytic_scope(filters, u)
-    rows = protected_rows(c, where, args, u.name)
+    rows = protected_rows(c, where, args, u.name, u.uf)
     if not rows:
         raise HTTPException(404)
     data, mime = encode(rows, kind)
@@ -312,15 +312,9 @@ def metrics(
     data = dict(row)
     data["export"] = {
         "headers": HEADERS,
-        "rows": protected_rows(c, where, args, u.name),
+        "rows": protected_rows(c, where, args, u.name, u.uf),
     }
-    data["territory"] = dict(
-        c.execute(
-            text("select name,uf,region from city where id=:city"), {"city": u.city}
-        )
-        .mappings()
-        .one()
-    )
+    data["territory"] = {"name": u.name, "uf": u.uf, "region": u.region}
     # Não publicar variações clínicas entre filtros sobrepostos.
     data["clinical"] = None
     if filters == Filters():

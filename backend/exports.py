@@ -16,15 +16,21 @@ HEADERS = (
     "Custo total (R$)",
     "Custo médio (R$)",
     "Tempo médio (dias)",
+    "UF",
+    "Natureza",
 )
 
 
-def protected_rows(conn, where, args, city):
+# Na amostra validada pelo importador, cada tipo tem uma só natureza.
+NATURE = {"Medicamento": "Medicamentos", "Exame": "Exames", "Cirurgia": "Cirurgia"}
+
+
+def protected_rows(conn, where, args, city, uf):
     rows = conn.execute(
         text(
             """select demand,count(*),count(distinct patient),sum(cost),avg(cost),avg(effective_days)"""
             + where
-            + " group by demand order by demand"
+            + " group by demand order by count(*) desc,demand"
         ),
         args,
     ).all()
@@ -41,6 +47,8 @@ def protected_rows(conn, where, args, city):
                         round(total, 2),
                         round(mean, 2),
                         round(days, 2),
+                        uf or "Não informada",
+                        NATURE.get(d, "Não informada"),
                     ],
                     people,
                 )

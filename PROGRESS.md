@@ -266,3 +266,7 @@ Retomar com ./dev test e ./dev conforme README, repetir o comparativo de docs/mi
 backend/migrations/versions/clinical.py, seed.py e api.py implementam um grupo simulado por pessoa e ranking de até dez categorias, conforme patients.py e charts.top_group do PETSUS. Para limitar a dedução entre filtros, o ranking fica indisponível fora da visão municipal completa ou com informação faltante. É uma restrição adicional em relação ao legado. Não resolve inferências sobre outros indicadores. A API não inclui a categoria no cadastro individual.
 
 test_api.py e compare_reference.py verificaram 12 e nove pessoas nas categorias visíveis. As categorias de três e seis pessoas ficaram ocultas por supressão primária e complementar. Ruff, 31 testes Python em PostgreSQL e comparativo dos oito recortes passaram. O cálculo clínico usa expectativas sintéticas, sem executar o renderizador original.
+
+## Exportações por UF e natureza
+
+backend/api.py reaproveita a UF e a região do município autenticado. backend/exports.py acrescenta UF e natureza à prévia e aos arquivos protegidos, mantendo os índices das colunas anteriores. A relação entre natureza e demanda só vale para as três opções sintéticas. Ver docs/migracao.md. backend/test_exports.py conferiu CSV de Vila Aurora, Excel filtrado de Vale Azul e rejeições de acesso. 31 testes PostgreSQL e Ruff aprovados.
