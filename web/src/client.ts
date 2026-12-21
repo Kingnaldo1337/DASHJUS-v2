@@ -9,6 +9,9 @@ export async function api(path: string, body?: object) {
         }
       : {},
   );
+  if (r.status === 429) throw Error("Aguarde cinco minutos e tente novamente.");
+  if (r.status === 401 && ["login", "enroll"].includes(path))
+    throw Error("Credenciais ou código inválidos.");
   if (r.status === 401) throw Error("Sessão encerrada. Entre novamente.");
   if (!r.ok)
     throw Error("Não foi possível concluir a consulta. Verifique os filtros.");

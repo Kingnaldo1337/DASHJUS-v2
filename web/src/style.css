@@ -272,3 +272,16 @@ p {
     width: auto;
   }
 }
+.credentials {
+  display: grid;
+  color: #102f56;
+  max-width: 25rem;
+}
+.credentials button,
+.credentials button:hover {
+  background: #08717c;
+  color: white;
+}
+.credentials code {
+  overflow-wrap: anywhere;
+}

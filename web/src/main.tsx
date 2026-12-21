@@ -1,3 +1,4 @@
+import { Login } from "./Login";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -160,6 +161,12 @@ function Admin() {
   );
 }
 function App() {
+  const [locked, mode] = useState(true);
+  useEffect(() => {
+    api("mode")
+      .then((r) => mode(r.locked))
+      .catch(() => fail("Serviço indisponível"));
+  }, []);
   const [user, set] = useState<Profile | null>();
   const [index, select] = useState(0);
   const [error, fail] = useState("");
@@ -180,18 +187,24 @@ function App() {
       <main className="login">
         <section>
           <Brand />
-          <h1>Selecione seu portal</h1>
-          <p>Demonstração local com dados sintéticos</p>
-          <button onClick={() => enter("gestor")}>
-            <LayoutDashboard />
-            Portal do gestor
-            <ChevronRight />
-          </button>
-          <button onClick={() => enter("paciente")}>
-            <HeartPulse />
-            Portal do paciente
-            <ChevronRight />
-          </button>
+          {locked ? (
+            <Login load={load} />
+          ) : (
+            <>
+              <h1>Selecione seu portal</h1>
+              <p>Demonstração local com dados sintéticos</p>
+              <button onClick={() => enter("gestor")}>
+                <LayoutDashboard />
+                Portal do gestor
+                <ChevronRight />
+              </button>
+              <button onClick={() => enter("paciente")}>
+                <HeartPulse />
+                Portal do paciente
+                <ChevronRight />
+              </button>
+            </>
+          )}
           {error}
         </section>
       </main>

@@ -1,2 +1,37 @@
 # DASHJUS-v2
 Nova arquitetura web da plataforma DASHJUS.
+
+## Desenvolvimento local
+
+Demonstração exclusiva com dados sintéticos. Requer Python 3.12, Node 24 LTS, Docker Compose, OpenSSL, Bash e Chromium em /usr/bin/chromium. Execute na raiz.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+npm --prefix web ci
+./dev test
+./dev
+```
+
+Abra http://127.0.0.1:5173 no próprio computador de desenvolvimento. O Vite encaminha /api ao Uvicorn na porta 8000. PostgreSQL usa a porta local 55433 e o volume demo. O script cria .env.demo e .env.key com permissões privadas, aplica Alembic e insere a amostra de forma idempotente. Guarde as chaves localmente. Não abra portas públicas. Pare com Ctrl+C.
+
+### Autenticação local opcional
+
+O comando padrão abre a seleção de perfis fictícios sem senha. Para testar autenticação, pare a aplicação, execute `./dev invite gestor` e depois `DJ_MODE=protected ./dev`. Use o identificador gestor, escolha ativação por convite e transfira o conteúdo de .env.invite-gestor localmente ao formulário. Use apenas senha de teste. Cadastre a chave exibida em um autenticador TOTP. O convite expira em 15 minutos e só funciona uma vez. Remova o arquivo de convite após usar. Repita para paciente ou para recuperar acesso com autorização do administrador local. A recuperação substitui o segundo fator e encerra sessões anteriores. O modo protegido usa a mesma base artificial, rejeita sessões de demonstração e desativa o seletor. Nunca o use para dados reais. As contas com sufixo 2 são reservadas para testes.
+
+### Verificações
+
+Em outro terminal, com a aplicação ativa:
+
+```bash
+.venv/bin/ruff check backend
+npm --prefix web run build
+npm --prefix web test
+npm --prefix web run e2e
+npm --prefix web audit
+./verify-restore
+```
+
+Execute o E2E em modo de demonstração. A restauração cria e remove um banco temporário no mesmo PostgreSQL, exclui conteúdo de sessões e convites e compara os processos. Para parar o banco mantendo o volume, execute `DJ_PASSWORD=$(cat .env.demo) docker compose stop`.
+
+Consulte AGENTS.md, PROGRESS.md e docs/migracao.md antes de contribuir. O diagnóstico .devcheck não faz parte da aplicação.

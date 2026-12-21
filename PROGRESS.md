@@ -145,3 +145,7 @@ backend/api.py e test_api.py implementam escopo por município e paciente, sess�
 ## Interface integrada e CI
 
 web/src conecta os portais, filtros, gráficos Plotly, busca e download. web/e2e testa os dois perfis em Chromium a 390 e 1440 px. Vitest/RTL 2 aprovados, Playwright 2 aprovados, axe sem violações na visão geral e npm audit sem vulnerabilidades reportadas. Inspeção visual detectou sobreposição no menu móvel e SVGs de gráficos recortados. Corrigidos o dimensionamento dos botões, o seletor SVG e a renderização com grupos suprimidos. Screenshots revisadas após correção. A execução remota de .github/workflows/test.yml continua pendente.
+
+## Acesso e recuperação locais
+
+Migração 002, backend/access.py, web/src/Login.tsx, dev e README.md. Modo protegido com convite administrativo local de uso único, Argon2id, TOTP cifrado, limite de tentativas e revogação. Testes de API verificaram rejeição de sessão demo, convite usado, repetição de código e bloqueio. Pytest 5 aprovados, build e E2E demo 2 aprovados. ./verify-restore restaurou o dump por fluxo em banco descartável e conferiu conteúdo de 180 processos. Ainda faltam ciclo institucional de identidade, TLS, avaliação de ameaças, backup externo e recuperação integral. Não usar em produção.

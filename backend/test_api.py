@@ -35,3 +35,45 @@ def test_manager():
 
 def test_csrf():
     assert TestClient(app).post("/api/demo/gestor").status_code == 403
+
+
+def test_mfa(monkeypatch):
+    from secrets import token_urlsafe
+
+    from pyotp import TOTP, random_base32
+
+    from access import engine, issue, text
+
+    c = login("paciente2")
+    monkeypatch.setenv("DJ_MODE", "protected")
+    assert c.get("/api/home").status_code == 401
+    assert c.post("/api/demo/gestor").status_code == 404
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "delete from throttle where bucket in ('account:paciente2','ip:testclient')"
+            )
+        )
+    secret = random_base32()
+    args = {
+        "handle": "paciente2",
+        "password": token_urlsafe(25),
+        "code": TOTP(secret).now(),
+    }
+    invite = issue("paciente2")
+    payload = {**args, "secret": secret, "invitation": invite}
+    assert c.post("/api/enroll", json=payload).status_code == 200
+    assert c.get("/api/home").json()["role"] == "paciente"
+    assert c.post("/api/enroll", json=payload).status_code == 401
+    assert c.post("/api/login", json=args).status_code == 401
+    with engine.begin() as conn:
+        conn.execute(
+            text("update account set last_step=last_step-1 where handle='paciente2'")
+        )
+    args["code"] = TOTP(secret).now()
+    assert c.post("/api/login", json=args).status_code == 200
+    assert (
+        c.post("/api/login", json={**args, "password": token_urlsafe()}).status_code
+        == 401
+    )
+    assert c.post("/api/login", json=args).status_code == 429

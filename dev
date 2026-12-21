@@ -5,10 +5,14 @@ umask 077
 if [[ ! -f .env.demo ]]; then openssl rand -hex 32 > .env.demo; fi
 export DJ_PASSWORD=$(cat .env.demo)
 source .venv/bin/activate
+export DJ_MODE=${DJ_MODE:-demo}
+if [[ ! -f .env.key ]]; then python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > .env.key; fi
+export DJ_KEY=$(cat .env.key)
 docker compose up -d --wait
 cd backend
 alembic upgrade head
 python seed.py
+if [[ ${1:-} == invite ]]; then python access.py "$2" "../.env.invite-$2"; exit; fi
 if [[ ${1:-} == test ]]; then python -m pytest -q; exit; fi
 uvicorn api:app --no-access-log --port 8000 &
 pid=$!

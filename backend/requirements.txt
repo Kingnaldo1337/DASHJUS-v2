@@ -9,3 +9,4 @@ pyotp
 httpx
 pytest
 ruff
+cryptography

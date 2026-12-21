@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export DJ_PASSWORD=$(cat .env.demo)
+target="restore_$(openssl rand -hex 6)"
+db(){ docker compose exec -T db "$@"; }
+db createdb -U postgres "$target"
+trap 'db dropdb -U postgres "$target"' EXIT
+db pg_dump -U postgres -Fc --exclude-table-data=session --exclude-table-data=invite dashjus_demo | db pg_restore -U postgres --exit-on-error -d "$target"
+digest(){
+ db psql -U postgres -At -d "$1" -c "select count(*),md5(string_agg(row_to_json(c)::text,',' order by id)) from claim c"
+}
+original=$(digest dashjus_demo)
+[[ "$original" == 180\|* && "$original" == "$(digest "$target")" ]]
+echo 'Restaurados 180 processos idênticos em banco descartável.'

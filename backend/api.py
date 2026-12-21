@@ -5,11 +5,13 @@ from secrets import token_urlsafe
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from reportlab.pdfgen.canvas import Canvas
 from sqlalchemy import text
 
+from access import Credentials, Enrollment, authenticate, locked
 from database import engine
 
 app = FastAPI(docs_url=None, redoc_url=None)
@@ -55,9 +57,9 @@ def user(request: Request, c=Depends(db)):
     row = (
         c.execute(
             text(
-                "select a.*,city.name from account a join city on city.id=a.city join session s on s.actor=a.id where s.token=:t and s.expires>now()"
+                "select a.*,city.name from account a join city on city.id=a.city join session s on s.actor=a.id where s.token=:t and s.expires>now() and s.secure_mode=:mode"
             ),
-            {"t": digest(request)},
+            {"t": digest(request), "mode": locked()},
         )
         .mappings()
         .first()
@@ -74,6 +76,41 @@ def demo(
     response: Response,
     c=Depends(db),
 ):
+    if locked():
+        raise HTTPException(404)
+    return create_session(handle, request, response, c)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return Response(status_code=422)
+
+
+@app.get("/api/mode")
+def mode():
+    return {"locked": locked()}
+
+
+@app.post("/api/login")
+def login(data: Credentials, request: Request, response: Response, c=Depends(db)):
+    return check_credentials(data, request, response, c)
+
+
+@app.post("/api/enroll")
+def enroll(data: Enrollment, request: Request, response: Response, c=Depends(db)):
+    return check_credentials(data, request, response, c)
+
+
+def check_credentials(data, request, response, c):
+    if not locked():
+        raise HTTPException(404)
+    status = authenticate(data, request.client.host)
+    if status != 200:
+        raise HTTPException(status)
+    return create_session(data.handle, request, response, c)
+
+
+def create_session(handle, request, response, c):
     actor = c.execute(
         text("select id from account where handle=:h"), {"h": handle}
     ).scalar_one()
@@ -83,13 +120,13 @@ def demo(
     )
     token = token_urlsafe(32)
     c.execute(
-        text("insert into session values(:t,:a,now()+interval '30 minutes')"),
-        {"t": sha256(token.encode()).hexdigest(), "a": actor},
+        text("insert into session values(:t,:a,now()+interval '30 minutes',:mode)"),
+        {"t": sha256(token.encode()).hexdigest(), "a": actor, "mode": locked()},
     )
     response.set_cookie(
         "dj", token, httponly=True, samesite="strict", max_age=1800, path="/api"
     )
-    audit(c, actor, "Entrada na demonstração")
+    audit(c, actor, "Entrada com MFA" if locked() else "Entrada na demonstração")
     return {"ok": True}
 
 
