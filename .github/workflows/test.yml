@@ -1,0 +1,30 @@
+name: Validação sintética
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install -r backend/requirements.txt
+          .venv/bin/ruff check backend
+          ./dev test
+      - working-directory: web
+        run: |
+          npm ci
+          npm run build
+          npm test
+          npx playwright install --with-deps chromium
+          ../dev > /tmp/dashjus.log 2>&1 &
+          curl --retry 30 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5173/
+          npm run e2e

@@ -1,0 +1,44 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+for (const width of [390, 1440]) {
+  test("Gestor e paciente " + width, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.getByText("Portal do gestor").click();
+    await expect(page.getByText("90", { exact: true })).toBeVisible();
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+    expect(
+      await page
+        .locator("nav button")
+        .evaluateAll((nodes) =>
+          nodes.every((n) => n.scrollWidth <= n.clientWidth + 1),
+        ),
+    ).toBeTruthy();
+    await expect(
+      page.locator(".js-plotly-plot .barlayer path").first(),
+    ).toBeVisible();
+    await page.screenshot({ path: "/tmp/manager" + width + ".png" });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    const report = await new AxeBuilder({ page }).analyze();
+    expect(report.violations.map((v) => v.id)).toEqual([]);
+    await page.getByRole("combobox").selectOption("Exame");
+    await page.getByText("Aplicar filtros").click();
+    await expect(page.getByText("30", { exact: true }).first()).toBeVisible();
+    await page.getByText("Sair").click();
+    await page.getByText("Portal do paciente").click();
+    await expect(page.locator("article")).toHaveCount(3);
+    await page.screenshot({ path: "/tmp/patient" + width + ".png" });
+    await page.getByRole("searchbox").fill("#121");
+    await expect(page.locator("article")).toHaveCount(1);
+    const download = page.waitForEvent("download");
+    await page.getByText("Baixar resumo em PDF").click();
+    expect((await download).suggestedFilename()).toBe("resumo.pdf");
+    expect(errors).toEqual([]);
+  });
+}

@@ -22,12 +22,12 @@ existentes e melhorando segurança e escalabilidade.
 
 ## Etapa 2 — Infraestrutura e arquitetura
 
-- [ ] Criar estrutura do frontend.
-- [ ] Criar estrutura do backend.
+- [x] Criar estrutura do frontend.
+- [x] Criar estrutura do backend.
 - [ ] Configurar Docker.
 - [ ] Configurar ambientes.
-- [ ] Configurar GitHub Actions.
-- [ ] Configurar testes automatizados.
+- [x] Configurar GitHub Actions.
+- [x] Configurar testes automatizados.
 
 ## Etapa 3 — Banco de dados
 
@@ -141,3 +141,7 @@ o inventário de funcionalidades para orientar a migração.
 ## API de demonstração
 
 backend/api.py e test_api.py implementam escopo por município e paciente, sessões de demonstração, métricas, PDF básico, avaliação e eventos. Quatro testes aprovados em PostgreSQL, incluindo negações. Aviso de depreciação httpx. Na base de Vila Aurora (90 processos), os 12 campos comuns da API e de petsus/data/metrics.py em 5b371a7 coincidiram com erro inferior a 0,000001. Não há autenticação institucional. O seletor de perfil é exclusivo do banco sintético.
+
+## Interface integrada e CI
+
+web/src conecta os portais, filtros, gráficos Plotly, busca e download. web/e2e testa os dois perfis em Chromium a 390 e 1440 px. Vitest/RTL 2 aprovados, Playwright 2 aprovados, axe sem violações na visão geral e npm audit sem vulnerabilidades reportadas. Inspeção visual detectou sobreposição no menu móvel e SVGs de gráficos recortados. Corrigidos o dimensionamento dos botões, o seletor SVG e a renderização com grupos suprimidos. Screenshots revisadas após correção. A execução remota de .github/workflows/test.yml continua pendente.

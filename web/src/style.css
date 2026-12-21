@@ -1,0 +1,274 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f7fc;
+  color: #102f56;
+  font:
+    1rem/1.5 Inter,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+button,
+input,
+select {
+  font: inherit;
+  border-radius: 10px;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid #a7b8c8;
+  min-width: 0;
+  color: inherit;
+  background: white;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: center;
+  background: #056c78;
+  color: white;
+  border: none;
+  font-weight: 600;
+}
+button:hover {
+  filter: brightness(0.9);
+}
+:focus-visible {
+  outline: 3px solid #df8c10;
+  outline-offset: 2px;
+}
+svg.lucide {
+  vertical-align: middle;
+  flex-shrink: 0;
+  width: 1.25rem;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside,
+.login {
+  background: linear-gradient(165deg, #102f56, #0b2545);
+  color: white;
+}
+aside {
+  padding: 1.6rem 1rem;
+}
+aside button {
+  background: none;
+  width: 100%;
+  font-size: 0.94rem;
+  font-weight: 500;
+  margin: 0.12rem 0;
+  padding: 0.8rem;
+}
+aside button:hover,
+aside [aria-current] {
+  background: #175374;
+  color: white;
+  box-shadow: inset 3px 0 #50ded4;
+}
+nav {
+  margin: 0.8rem 0 2rem;
+}
+aside > small {
+  padding-left: 0.75rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: #aac7df;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 800;
+  font-size: 1.38rem;
+  letter-spacing: 0.06em;
+  margin: 0 0.6rem 2.7rem;
+}
+.brand svg {
+  width: 2.4rem;
+  color: #56d4d1;
+}
+.brand small {
+  display: block;
+  font-size: 0.76rem;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+main {
+  padding: 1.5rem 2.2vw;
+  min-width: 0;
+}
+header,
+form {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+header span {
+  margin-right: auto;
+  color: #365470;
+  font-size: 0.88rem;
+}
+header button,
+.sub {
+  color: #105574;
+  background: #e3eef8;
+}
+h1 {
+  font-size: 1.85rem;
+  letter-spacing: -0.03em;
+  margin: 1.25rem 0;
+}
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.75rem;
+}
+article,
+form {
+  background: white;
+  border: 1px solid #dde7f0;
+  box-shadow: 0 4px 16px #173d6406;
+  border-radius: 16px;
+  padding: 1.2rem;
+  margin-bottom: 1rem;
+  min-width: 0;
+}
+form {
+  align-items: end;
+}
+label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.88rem;
+  flex: 1;
+  min-width: 9rem;
+}
+.cards,
+.charts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.cards article {
+  font-size: 0.84rem;
+  color: #385574;
+  padding: 1rem;
+}
+.cards svg {
+  display: block;
+  color: #087f8c;
+  margin-bottom: 0.65rem;
+}
+strong {
+  display: block;
+  color: #102f56;
+  font-size: clamp(1rem, 1.34vw, 1.5rem);
+  margin-top: 0.45rem;
+  overflow-wrap: anywhere;
+}
+.charts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+summary,
+a {
+  cursor: pointer;
+  color: #046875;
+  font-weight: 600;
+}
+p {
+  color: #405777;
+}
+.login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+}
+.login p {
+  color: #c2daef;
+}
+.login button {
+  width: 100%;
+  padding: 1rem;
+  margin: 0.5rem 0;
+  background: white;
+  color: #102f56;
+}
+.login button svg:last-child {
+  margin-left: auto;
+}
+.login .brand {
+  margin-left: 0;
+}
+.large {
+  font-size: 120%;
+}
+.contrast {
+  filter: contrast(1.45);
+}
+@media (max-width: 1150px) {
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .charts {
+    grid-template-columns: 100%;
+  }
+}
+@media (max-width: 800px) {
+  .shell {
+    display: block;
+  }
+  aside {
+    padding: 0.7rem;
+  }
+  aside .brand {
+    margin: 0.3rem;
+  }
+  aside > small {
+    display: none;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    margin: 0.5rem 0 0;
+  }
+  nav button {
+    white-space: nowrap;
+  }
+  aside > button {
+    position: absolute;
+    right: 0.5rem;
+    top: 0.8rem;
+    width: auto;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  main {
+    padding: 1rem;
+  }
+  header {
+    gap: 0.3rem;
+  }
+  header button {
+    padding: 0.6rem;
+  }
+  header span {
+    font-size: 0.78rem;
+  }
+  form label {
+    width: 100%;
+  }
+}
+@media (max-width: 800px) {
+  nav button {
+    flex: none;
+    width: auto;
+  }
+}

@@ -1,0 +1,271 @@
+import { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Scale,
+  Activity,
+  LayoutDashboard,
+  Files,
+  Clock,
+  Pill,
+  Wallet,
+  Users,
+  ShieldCheck,
+  MessageCircle,
+  LogOut,
+  MapPin,
+  HeartPulse,
+  Contrast,
+  Type,
+  ChevronRight,
+} from "lucide-react";
+import { api, type Profile, type Claim } from "./client";
+import { Analytics } from "./Analytics";
+import "./style.css";
+const manager = [
+  "Visão Geral",
+  "Processos",
+  "Andamento",
+  "Demandas",
+  "Medicamentos",
+  "Custos",
+  "Pacientes",
+  "Gestão interna",
+  "Ajuda e feedback",
+];
+const patient = ["Meu acompanhamento", "Meus processos", "Ajuda e contato"];
+const icons = [
+  LayoutDashboard,
+  Files,
+  Clock,
+  Activity,
+  Pill,
+  Wallet,
+  Users,
+  ShieldCheck,
+  MessageCircle,
+];
+function Brand() {
+  return (
+    <div className="brand">
+      <Scale size={38} />
+      <div>
+        DASHJUS<small>Judicialização na Saúde</small>
+      </div>
+    </div>
+  );
+}
+function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
+  const [search, set] = useState("");
+  const filtered = claims.filter((x) =>
+    ("#" + x.id + " " + x.item + " " + x.outcome)
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+  return (
+    <>
+      <label>
+        Buscar por número, item ou desfecho
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => set(e.target.value)}
+        />
+      </label>
+      <p role="status">{filtered.length} processo(s)</p>
+      {filtered.map((x) => (
+        <article key={x.id}>
+          <h2>
+            Processo #{x.id} · {x.item}
+          </h2>
+          <p>
+            Ajuizado em {x.filed.split("-").reverse().join("/")}
+            {x.urgent ? " · Urgente" : ""}
+          </p>
+          <div className="charts">
+            <p>
+              <Scale /> Justiça · {x.outcome}
+            </p>
+            <p>
+              <HeartPulse /> Saúde · {x.health}
+            </p>
+          </div>
+          {track && (
+            <p>
+              Liminar registrada · {x.injunction ? "Sim" : "Não"}. Consulte a
+              unidade responsável para confirmar o atendimento.
+            </p>
+          )}
+          <a href={"/api/pdf/" + x.id}>Baixar resumo em PDF</a>
+        </article>
+      ))}
+    </>
+  );
+}
+function Help() {
+  const [message, set] = useState("");
+  return (
+    <article>
+      <h2>Como acompanhar seu processo</h2>
+      <p>
+        Busque o número na lista de processos. A situação na Justiça indica o
+        desfecho judicial. A situação na Saúde informa o acompanhamento do
+        atendimento.
+      </p>
+      <p>
+        Esta demonstração não recebe solicitações reais. Procure sua secretaria
+        de saúde para orientações.
+      </p>
+      <h2>Avalie sua experiência</h2>
+      {[1, 2, 3, 4, 5].map((r) => (
+        <button
+          key={r}
+          onClick={() =>
+            api("feedback", { rating: r })
+              .then(() => set("Avaliação registrada."))
+              .catch((e) => set(e.message))
+          }
+        >
+          {r}
+        </button>
+      ))}
+      <p role="status">{message}</p>
+    </article>
+  );
+}
+function Admin() {
+  const [data, set] = useState<{
+    events: { event: string; at: string; role: string }[];
+    rating: number | null;
+  }>();
+  const [error, fail] = useState("");
+  useEffect(() => {
+    api("admin")
+      .then(set)
+      .catch((e) => fail(e.message));
+  }, []);
+  return (
+    <article>
+      <h2>
+        Avaliação média ·{" "}
+        {data?.rating ? Number(data.rating).toFixed(1) : "Sem avaliações"}
+      </h2>
+      <h2>Atividade recente</h2>
+      {error}
+      {data?.events.map((x, i) => (
+        <p key={i}>
+          {new Date(x.at).toLocaleString("pt-BR")} · {x.role} · {x.event}
+        </p>
+      ))}
+    </article>
+  );
+}
+function App() {
+  const [user, set] = useState<Profile | null>();
+  const [index, select] = useState(0);
+  const [error, fail] = useState("");
+  function load() {
+    api("home")
+      .then(set)
+      .catch(() => set(null));
+  }
+  useEffect(load, []);
+  function enter(role: string) {
+    api("demo/" + role, {})
+      .then(load)
+      .catch((e) => fail(e.message));
+  }
+  if (user === undefined) return <main>Carregando…</main>;
+  if (!user)
+    return (
+      <main className="login">
+        <section>
+          <Brand />
+          <h1>Selecione seu portal</h1>
+          <p>Demonstração local com dados sintéticos</p>
+          <button onClick={() => enter("gestor")}>
+            <LayoutDashboard />
+            Portal do gestor
+            <ChevronRight />
+          </button>
+          <button onClick={() => enter("paciente")}>
+            <HeartPulse />
+            Portal do paciente
+            <ChevronRight />
+          </button>
+          {error}
+        </section>
+      </main>
+    );
+  const mgr = user.role === "gestor",
+    pages = mgr ? manager : patient,
+    page = pages[index];
+  return (
+    <div className="shell">
+      <aside>
+        <Brand />
+        <small>PORTAL DO {mgr ? "GESTOR" : "PACIENTE"}</small>
+        <nav>
+          {pages.map((label, i) => {
+            const Icon = mgr ? icons[i] : [Clock, Files, MessageCircle][i];
+            return (
+              <button
+                aria-current={i === index ? "page" : undefined}
+                key={label}
+                onClick={() => select(i)}
+              >
+                <Icon />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+        <button
+          onClick={() =>
+            api("logout", {})
+              .then(() => location.reload())
+              .catch((e) => fail(e.message))
+          }
+        >
+          <LogOut />
+          Sair
+        </button>
+      </aside>
+      <main>
+        <header>
+          <span>
+            <MapPin />
+            {user.city} · Dados sintéticos
+          </span>
+          <button
+            aria-label="Contraste"
+            onClick={() => document.body.classList.toggle("contrast")}
+          >
+            <Contrast />
+          </button>
+          <button
+            aria-label="Ampliar texto"
+            onClick={() => document.documentElement.classList.toggle("large")}
+          >
+            <Type />
+          </button>
+        </header>
+        <h1>{page}</h1>
+        {error}
+        {page.startsWith("Ajuda") ? (
+          <Help />
+        ) : page === "Gestão interna" ? (
+          <Admin />
+        ) : !mgr || index === 1 || index === 2 ? (
+          <Cases
+            key={page}
+            claims={user.claims}
+            track={page === "Andamento" || index === 0}
+          />
+        ) : (
+          <Analytics key={page} page={page} />
+        )}
+      </main>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

@@ -4,12 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run src",
+    "dev": "vite --host 127.0.0.1 --strictPort",
+    "build": "tsc && vite build",
+    "e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
     "lucide-react": "^1.94.0",
     "plotly.js-basic-dist-min": "^4.3.1",
