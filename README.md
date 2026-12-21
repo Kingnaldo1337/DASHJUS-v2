@@ -48,3 +48,7 @@ Em Linux com Docker Compose e BuildKit, use `./stack` para compilar o cliente, e
 Teste o contêiner com `DJ_STACK=1 npm --prefix web run e2e` após instalar as dependências de teste na máquina. Encerre com `./stack stop` (também interrompe o banco local). Este perfil é exclusivo de demonstração. Leia [limites e revisão de privacidade](docs/privacidade.md).
 
 Use `DJ_MODE=protected ./dev stop` para encerrar o banco protegido. Cada projeto Compose tem seu próprio volume. As credenciais e sessões de um modo não dão acesso ao outro. A máquina atual deve permanecer restrita ao desenvolvimento sintético.
+
+### Importação sintética
+
+Na Gestão interna do modo protegido, baixe o modelo .xlsx e use a aba base_processos. Mantenha os títulos de todas as colunas. Identificadores de processo de 181 a 999999 devem ser inéditos. Use apenas o paciente fictício indicado, o município e a idade correspondentes ao modelo. A referência é 31/12/2025. O limite é 4 MB e 10 mil linhas. A ferramenta valida o lote inteiro antes da gravação em transação. Não há suporte a documentos clínicos, identificadores reais ou fórmulas. Apenas campos necessários ao cenário local são incorporados. A integração institucional permanece pendente.

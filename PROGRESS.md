@@ -35,7 +35,7 @@ existentes e melhorando segurança e escalabilidade.
 - [x] Configurar PostgreSQL.
 - [x] Implementar migrações.
 - [x] Criar dados sintéticos.
-- [ ] Implementar importação do Excel.
+- [x] Implementar importação do Excel.
 - [x] Testar persistência e consistência.
 
 ## Etapa 4 — Autenticação e permissões
@@ -188,3 +188,7 @@ O modo protegido agora usa outro projeto Compose, volume PostgreSQL, porta 55434
 ## Filtros analíticos
 
 backend/filters.py, API e Analytics.tsx aplicam intervalo inclusivo, desfechos múltiplos, liminar, urgência, idade, componente e competência. Gráficos de tipo, item e custo por demanda. Pytest 20 aprovados. Build aprovado. Quatro jornadas no navegador passaram, a quinta esgotou o tempo ao localizar Demanda pelo texto do rótulo. Após usar a função e nome acessíveis da caixa de seleção, a jornada de supressão e limpeza passou isoladamente.
+
+## Excel no modo protegido
+
+backend/batches.py, imports.py e web/src/Import.tsx permitem baixar um modelo por município, importar o lote em transação e detectar duplicidade. API bloqueada no seletor de demonstração. Pytest 21 aprovados. ./verify-access aprovou o download, a importação e a rejeição de nova tentativa no Chromium. Vitest 2 aprovados e npm audit sem achados. Limitações e colunas da amostra descritas no README. A integração com Excel institucional ainda depende de validação e autorização.

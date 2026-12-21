@@ -37,6 +37,14 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   page.once("dialog", (d) => d.accept());
   await account.getByText("Suspender").click();
   await expect(account).toContainText("Suspensa");
+  const download = page.waitForEvent("download");
+  await page.getByText("modelo sintético de Excel").click();
+  const path = await (await download).path();
+  await page.getByLabel("Planilha sintética").setInputFiles(path);
+  await page.getByText("Importar lote").click();
+  await expect(page.getByText(/Registros importados: 1/)).toBeVisible();
+  await page.getByText("Importar lote").click();
+  await expect(page.getByText(/duplicidade/)).toBeVisible();
   await page.getByText("Sair").click();
   await expect(page.getByText("Entrar com verificação")).toBeVisible();
 });

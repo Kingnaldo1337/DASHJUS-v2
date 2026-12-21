@@ -1,0 +1,67 @@
+import { useState } from "react";
+export function Import() {
+  const [message, set] = useState("");
+  const [busy, pending] = useState(false);
+  return (
+    <section>
+      <h2>Importação de demonstração</h2>
+      <p>
+        Use somente o{" "}
+        <a href="/api/imports/template">modelo sintético de Excel</a>. Não
+        inclua identificadores reais. O lote inteiro será recusado se houver
+        dados inválidos ou números de processo já cadastrados.
+      </p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget).get("file");
+          if (!(f instanceof File) || !f.size || f.size > 4000000) {
+            set("Escolha um arquivo de até 4 MB.");
+            return;
+          }
+          pending(true);
+          try {
+            const r = await fetch("/api/imports", {
+              method: "POST",
+              body: f,
+              headers: {
+                "Content-Type":
+                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "X-Dashjus": "1",
+              },
+            });
+            if (r.status === 401) {
+              window.dispatchEvent(new Event("session-ended"));
+              return;
+            }
+            if (!r.ok) {
+              set(
+                r.status === 409
+                  ? "Lote rejeitado por duplicidade."
+                  : "Lote rejeitado. Confira o modelo e o vínculo com o município.",
+              );
+              return;
+            }
+            const count = (await r.json()).inserted;
+            set(
+              "Registros importados: " +
+                count +
+                ". Atualize a página para recarregar as listas.",
+            );
+          } catch {
+            set("Falha de conexão. Confira a importação antes de repetir.");
+          } finally {
+            pending(false);
+          }
+        }}
+      >
+        <label>
+          Planilha sintética
+          <input type="file" accept=".xlsx" name="file" required />
+        </label>
+        <button disabled={busy}>Importar lote</button>
+      </form>
+      <p role="status">{message}</p>
+    </section>
+  );
+}

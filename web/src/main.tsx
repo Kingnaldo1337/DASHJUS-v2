@@ -1,3 +1,4 @@
+import { Import } from "./Import";
 import { Support } from "./Support";
 import { Accounts, type Account } from "./Accounts";
 import { Login } from "./Login";
@@ -249,6 +250,7 @@ function Admin() {
   return (
     <article>
       {data?.editable && <Accounts accounts={data.accounts} reload={reload} />}
+      {data?.editable && <Import />}
       <h2>
         Avaliação média ·{" "}
         {data?.rating ? Number(data.rating).toFixed(1) : "Sem avaliações"}

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from access import Credentials, Enrollment, authenticate, locked
+from batches import routes as batch_routes
 from database import engine
 from filters import Filters
 from support import routes
@@ -33,7 +34,9 @@ async def security(request: Request, call_next):
             or not request.headers.get("content-length", "").isdigit()
         ):
             return Response(status_code=411)
-        if int(request.headers["content-length"]) > 8192:
+        if int(request.headers["content-length"]) > (
+            4000000 if request.url.path == "/api/imports" else 8192
+        ):
             return Response(status_code=413)
     response = await call_next(request)
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -427,3 +430,4 @@ def update_account(actor: int, data: State, u=Depends(require_manager), c=Depend
 
 
 app.include_router(routes(user, db, audit, scope, params))
+app.include_router(batch_routes(require_manager, db))

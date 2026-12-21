@@ -203,3 +203,16 @@ def test_filters():
     assert c.get("/api/metrics?component=CEAF").json()["total"] == 15
     assert c.get("/api/metrics?outcome=Acordo").json()["procedencia"] is None
     assert c.get("/api/metrics?city=2").status_code == 422
+
+
+def test_demo_import_denied():
+    c = login("gestor")
+    assert c.get("/api/imports/template").status_code == 403
+    assert (
+        c.post(
+            "/api/imports",
+            content=b"bad",
+            headers={"content-type": "application/octet-stream"},
+        ).status_code
+        == 403
+    )

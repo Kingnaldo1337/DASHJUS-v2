@@ -8,7 +8,8 @@ from zipfile import ZipFile
 from openpyxl import load_workbook
 from sqlalchemy import text
 
-from tracking import project
+from jurisdiction import jurisdiction
+from tracking import REFERENCE, project
 
 FIELDS = """processo_id data_ajuizamento paciente_id paciente sexo idade faixa_etaria municipio uf regiao latitude longitude condicao_clinica sus_exclusivo renda_familiar pcd doenca_rara natureza tipo_demanda item_demandado especialidade esfera fase_processual desfecho liminar urgente tempo_tramitacao_dias tempo_liminar_dias custo_estimado""".split()
 
@@ -121,6 +122,14 @@ def parse(content):
 
 def import_demo(c, content, actor):
     rows = parse(content)
+    for r in rows:
+        if (
+            r["filed"] > REFERENCE
+            or r["days"] > 100000
+            or r["filed"].year < 1900
+            or not r["item"].startswith(r["demand"] + " ")
+        ):
+            raise ValueError("Inconsistência no lote")
     city = c.execute(
         text("select city from account where id=:id and role='gestor'"), {"id": actor}
     ).scalar()
@@ -156,4 +165,53 @@ def import_demo(c, content, actor):
             {"actor": actor},
         )
         project(c, rows)
+        meds = [
+            {
+                "id": r["id"],
+                "annual": r["cost"],
+                "court": jurisdiction(
+                    "Não incorporado", "-", r["cost"], r["filed"].year
+                ),
+            }
+            for r in rows
+            if r["demand"] == "Medicamento"
+        ]
+        if meds:
+            c.execute(
+                text(
+                    "insert into treatment values(:id,'Não incorporado','-',:annual,:court)"
+                ),
+                meds,
+            )
     return len(rows)
+
+
+def template(city, patient):
+    from openpyxl import Workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "base_processos"
+    sheet.append(FIELDS)
+    row = {
+        "processo_id": 500 + patient,
+        "paciente_id": patient,
+        "paciente": f"Sintético {patient}",
+        "municipio": city,
+        "idade": 18 + patient,
+        "tipo_demanda": "Exame",
+        "item_demandado": "Exame C",
+        "desfecho": "Em andamento",
+        "data_ajuizamento": date(2025, 1, 1),
+        "tempo_tramitacao_dias": 30,
+        "custo_estimado": 10,
+        "urgente": "Não",
+        "liminar": "Não",
+        "sus_exclusivo": "Sim",
+        "pcd": "Não",
+        "doenca_rara": "Não",
+    }
+    sheet.append([row.get(k) for k in FIELDS])
+    data = BytesIO()
+    book.save(data)
+    return data.getvalue()

@@ -96,7 +96,9 @@ test("Combina filtros e suprime grupos pequenos", async ({ page }) => {
   await page.getByLabel("Acordo", { exact: true }).check();
   await page.getByText("Aplicar filtros").click();
   await expect(page.getByText("Não se aplica", { exact: true })).toHaveCount(2);
-  await page.getByRole("combobox", {name:"Demanda",exact:true}).selectOption("Exame");
+  await page
+    .getByRole("combobox", { name: "Demanda", exact: true })
+    .selectOption("Exame");
   await page.getByText("Aplicar filtros").click();
   await expect(page.getByText(/Recorte protegido/)).toBeVisible();
   await page.getByText("Limpar", { exact: true }).click();
