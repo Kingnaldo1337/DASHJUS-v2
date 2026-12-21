@@ -441,14 +441,14 @@ caption {
   font-weight: 600;
 }
 @media (max-width: 700px) {
-  .table-wrap th:first-child {
+  .table-wrap:has(tbody th:first-child) th:first-child {
     position: sticky;
     left: 0;
     background: #edf6fa;
     white-space: normal;
     max-width: 9rem;
   }
-  .table-wrap caption::after {
+  .table-wrap[tabindex] caption::after {
     content: " · Deslize para ver mais colunas";
     display: block;
     font-weight: 400;

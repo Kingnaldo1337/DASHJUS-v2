@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
 test("Menu do gestor e análises por área", async ({ page }) => {
@@ -109,7 +110,9 @@ test("Quartis e custo acumulado no celular", async ({ page }) => {
   await page.screenshot({ path: "/tmp/custos390.png" });
   await page.getByRole("button", { name: "Pacientes", exact: true }).click();
   await expect(page.getByText(/Idade média de 33,5/)).toBeVisible();
-  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(
+    page.getByRole("table", { name: /Faixas de custo/ }).locator("tbody tr"),
+  ).toHaveCount(2);
   await expect(
     page.getByRole("cell", { name: "25", exact: true }),
   ).toBeVisible();
@@ -133,4 +136,64 @@ test("Exporta apenas o recorte publicável", async ({ page }) => {
   const file = await download;
   expect(file.suggestedFilename()).toBe("dashjus_protegido.xlsx");
   expect(file.url()).toContain("demand=Exame");
+});
+
+test("Território e perfil no celular", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByText("Portal do gestor").click();
+  for (const [name, title] of [
+    ["Geografia", "Geografia do recorte"],
+    ["Pacientes", "Perfil socioassistencial"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    const section = page
+      .locator("article")
+      .filter({ has: page.getByRole("heading", { name: title }) });
+    await expect(section).toBeVisible();
+    if (name === "Pacientes") {
+      await expect(
+        section.getByRole("row", { name: /SUS exclusivo/ }),
+      ).toContainText("60%");
+      await expect(
+        section.getByRole("row", { name: /Doença rara/ }),
+      ).toContainText("Indisponível");
+    } else {
+      await expect(section).toContainText("Vila Aurora (PE) · Nordeste");
+      await expect(section).toContainText("8.853,75");
+    }
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+    await section.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await section.screenshot({
+      path: "/tmp/" + name + ".png",
+      animations: "disabled",
+    });
+    const region = section.getByRole("region");
+    if (
+      name === "Geografia" ||
+      (await region.evaluate((el) => el.scrollWidth > el.clientWidth))
+    ) {
+      await expect(region).toHaveAttribute("tabindex", "0");
+      await region.focus();
+      await expect(region).toBeFocused();
+      const stopped = region.evaluate(
+        (el) =>
+          new Promise<void>((resolve) =>
+            el.addEventListener("scrollend", () => resolve(), { once: true }),
+          ),
+      );
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() => region.evaluate((el) => el.scrollLeft))
+        .toBeGreaterThan(0);
+      await stopped;
+      await region.evaluate((el) => (el.scrollLeft = 0));
+      await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBe(0);
+    } else {
+      await expect(region).not.toHaveAttribute("tabindex");
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
 });

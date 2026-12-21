@@ -1,8 +1,30 @@
 import { useState, useEffect, useRef } from "react";
 import { api, money } from "./client";
 import { Files, Users, Wallet, Clock, Scale } from "lucide-react";
+// Só inserir na ordem de tabulação quando houver colunas fora da tela.
+function observeOverflow(node: HTMLElement | null) {
+  if (!node) return;
+  const observer = new ResizeObserver(() => {
+    if (node.scrollWidth > node.clientWidth) node.tabIndex = 0;
+    else node.removeAttribute("tabindex");
+  });
+  observer.observe(node);
+  observer.observe(node.querySelector("table")!);
+  return () => observer.disconnect();
+}
+
 type Series = Record<string, number>;
+const profileLabels = {
+  sex: "Sexo feminino",
+  sus_only: "SUS exclusivo",
+  disability: "Pessoa com deficiência",
+  rare: "Doença rara",
+  low_income: "Renda até 1 salário mínimo",
+};
 type Stats = {
+  social: Record<keyof typeof profileLabels, number | null>;
+  sex: Series;
+  territory: { name: string; uf: string | null; region: string | null };
   export: { headers: string[]; rows: (string | number)[][] };
   pharmacy: null | {
     total: number;
@@ -265,7 +287,11 @@ export function Analytics({ page }: { page: string }) {
                 </p>
                 {data.export.rows.length ? (
                   <>
-                    <div className="table-wrap">
+                    <section
+                      className="table-wrap"
+                      aria-label="Base analítica"
+                      ref={observeOverflow}
+                    >
                       <table>
                         <caption>Demandas publicáveis</caption>
                         <thead>
@@ -291,7 +317,7 @@ export function Analytics({ page }: { page: string }) {
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </section>
                     <p>
                       <a href={"/api/exports/csv?" + query}>
                         Baixar CSV protegido
@@ -526,7 +552,14 @@ function Results({ d, page }: { d: Stats; page: string }) {
         ) : (
           <Plot title="Evolução mensal dos processos" series={d.months} line />
         )}
-        {page === "Custos" ? (
+        {page === "Pacientes" ? (
+          <Plot title="Distribuição por sexo" series={d.sex} />
+        ) : page === "Geografia" ? (
+          <Plot
+            title="Processos por região"
+            series={{ [d.territory.region ?? "Não informada"]: d.total }}
+          />
+        ) : page === "Custos" ? (
           <Plot title="Custo por tipo de demanda (R$)" series={d.demandCost} />
         ) : page === "Demandas" ? (
           <>
@@ -579,6 +612,105 @@ function Results({ d, page }: { d: Stats; page: string }) {
           <Plot title="Desfecho processual" series={d.results} />
         )}
       </div>
+      {page === "Geografia" && (
+        <article>
+          <h2>Geografia do recorte</h2>
+          <p>
+            Município autorizado · {d.territory.name} (
+            {d.territory.uf ?? "UF não informada"}) ·{" "}
+            {d.territory.region ?? "Região não informada"}
+          </p>
+          <section
+            className="table-wrap"
+            aria-label="Custos municipais"
+            ref={observeOverflow}
+          >
+            <table>
+              <caption>Custos estimados no território simulado</caption>
+              <thead>
+                <tr>
+                  {[
+                    "Processos",
+                    "Pacientes",
+                    "Total",
+                    "Por processo",
+                    "Por paciente",
+                  ].map((label) => (
+                    <th key={label} scope="col">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{d.total}</td>
+                  <td>{d.pacientes}</td>
+                  <td>{money(d.custo)}</td>
+                  <td>{money(d.ticket)}</td>
+                  <td>{money(d.custo / d.pacientes)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <p>
+            O custo por paciente considera as pessoas distintas no recorte, sem
+            usar a população municipal.
+          </p>
+        </article>
+      )}
+      {page === "Pacientes" && (
+        <article>
+          <h2>Perfil socioassistencial</h2>
+          <section
+            className="table-wrap"
+            aria-label="Indicadores sociais"
+            ref={observeOverflow}
+          >
+            <table>
+              <caption>
+                Indicadores sobre {d.pacientes} pacientes distintos
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Indicador</th>
+                  <th scope="col">Pessoas</th>
+                  <th scope="col">Percentual</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  Object.keys(profileLabels) as (keyof typeof profileLabels)[]
+                ).map((key) => {
+                  const n = d.social[key];
+                  return (
+                    <tr key={key}>
+                      <th scope="row">{profileLabels[key]}</th>
+                      {n === null ? (
+                        <td colSpan={2}>Indisponível</td>
+                      ) : (
+                        <>
+                          <td>{n}</td>
+                          <td>
+                            {(n / d.pacientes).toLocaleString("pt-BR", {
+                              style: "percent",
+                              maximumFractionDigits: 1,
+                            })}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+          <p>
+            Os grupos podem se sobrepor. Indicadores ficam indisponíveis quando
+            faltam dados ou há menos de cinco pessoas no grupo ou fora dele.
+          </p>
+        </article>
+      )}
       {page === "Custos" && (
         <article>
           <h2>Custo típico e dispersão</h2>
@@ -587,7 +719,11 @@ function Results({ d, page }: { d: Stats; page: string }) {
             terceiro quartil.
           </p>
           {Object.keys(d.quartiles).length ? (
-            <div className="table-wrap">
+            <section
+              className="table-wrap"
+              aria-label="Quartis"
+              ref={observeOverflow}
+            >
               <table>
                 <caption>Estimativas por tipo de demanda</caption>
                 <thead>
@@ -619,7 +755,7 @@ function Results({ d, page }: { d: Stats; page: string }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </section>
           ) : (
             <p>Sem grupos publicáveis</p>
           )}
@@ -636,7 +772,11 @@ function Results({ d, page }: { d: Stats; page: string }) {
             anos. Cada paciente é contado uma vez, mesmo com vários processos.
           </p>
           {Object.keys(d.patientCosts).length ? (
-            <div className="table-wrap">
+            <section
+              className="table-wrap"
+              aria-label="Custos por pessoa"
+              ref={observeOverflow}
+            >
               <table>
                 <caption>Faixas de custo no recorte</caption>
                 <thead>
@@ -656,7 +796,7 @@ function Results({ d, page }: { d: Stats; page: string }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </section>
           ) : (
             <p>Sem grupos publicáveis</p>
           )}
