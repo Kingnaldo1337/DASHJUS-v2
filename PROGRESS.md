@@ -176,3 +176,7 @@ A versão 2605969 passou nos dois testes Playwright em Docker. Em seguida, backe
 ## Correção do tempo e da liminar
 
 O primeiro comparativo aplicava calculate_kpis diretamente aos campos de entrada. O PETSUS também executa enrich_process_tracking. Esta etapa substitui o prazo fixo e a média de 35 dias anteriores. Migração 005 e backend/tracking.py aplicam duração até a referência para pendências, decisão urgente, intimação e prazos determinísticos de 5, 10, 15 ou 30 dias. Resultado atualizado de Vila Aurora com 90 processos, 30 pacientes, custo de R$ 265.612,50, média de 74,6 dias, 3,33% de liminares e 33,33% de procedência. backend/compare_reference.py confirmou nove campos por processo nos 180 casos e 12 indicadores em cada um de oito recortes na revisão 5b371a7. Ver docs/migracao.md para repetir. Pytest 17 aprovados e build TypeScript aprovado.
+
+## Ajuda e feedback
+
+Migração 006, backend/support.py, web/src/Support.tsx e content.ts. Relatos categorizados com verificação de vínculo, resposta municipal e escore opcional de usabilidade sem identificador na tabela de escores. Pytest 18 aprovados, incluindo isolamento de relatos e extremos do escore. As duas jornadas Playwright passaram. O teste de integração com o substituto local de VLibras falhou com srcDoc. Após mover o glossário para web/public/libras.html, o teste isolado de ajuda e envio passou. O iframe aceita apenas scripts, sem dados do usuário. Não foi validada a tradução externa real. Não há autorização para compartilhar registros com serviços externos.

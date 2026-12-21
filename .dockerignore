@@ -1,6 +1,7 @@
 **
 !web/
 !web/index.html
+!web/public/libras.html
 !web/package*.json
 !web/tsconfig.json
 !web/vite.config.ts

@@ -1,3 +1,4 @@
+import { Support } from "./Support";
 import { Accounts, type Account } from "./Accounts";
 import { Login } from "./Login";
 import { useState, useEffect } from "react";
@@ -367,7 +368,10 @@ function App() {
         <h1>{page}</h1>
         {error}
         {page.startsWith("Ajuda") ? (
-          <Help />
+          <>
+            <Help />
+            <Support profile={user} />
+          </>
         ) : page === "Gestão interna" ? (
           <Admin />
         ) : !mgr && index === 0 ? (

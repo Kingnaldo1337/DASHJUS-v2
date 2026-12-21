@@ -53,3 +53,26 @@ for (const width of [390, 1440]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("Ajuda isolada e relato", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Portal do paciente").click();
+  await page.getByText("Ajuda e contato").click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.context().route("https://vlibras.gov.br/**", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: 'document.body.dataset.widget="loaded"',
+    }),
+  );
+  await page.getByText("Ativar VLibras").click();
+  const frame = page.frameLocator("iframe");
+  await expect(frame.locator("body")).toHaveAttribute("data-widget", "loaded");
+  await expect(frame.locator("body")).not.toContainText("Vila Aurora");
+  await page.getByText("Fechar VLibras").click();
+  await page
+    .getByLabel("Descrição fictícia")
+    .fill("Teste de navegação sintético");
+  await page.getByText("Enviar relato").click();
+  await expect(page.getByText("Relato recebido.")).toBeVisible();
+});

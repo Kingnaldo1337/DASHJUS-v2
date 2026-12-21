@@ -339,3 +339,26 @@ article.late {
   background: #fff7ef;
   border-color: #e1a166;
 }
+.report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.report textarea {
+  font: inherit;
+  padding: 0.7rem;
+  border: 1px solid #789;
+  border-radius: 0.5rem;
+  resize: vertical;
+}
+details {
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+iframe {
+  width: 100%;
+  height: 28rem;
+  display: block;
+  border: 1px solid #789;
+  margin-top: 1rem;
+}

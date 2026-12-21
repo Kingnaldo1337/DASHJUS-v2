@@ -11,6 +11,7 @@ from sqlalchemy import text
 
 from access import Credentials, Enrollment, authenticate, locked
 from database import engine
+from support import routes
 from tracking import guidance, render_summary
 
 app = FastAPI(docs_url=None, redoc_url=None)
@@ -31,7 +32,9 @@ async def security(request: Request, call_next):
         {
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
-            "X-Frame-Options": "DENY",
+            "X-Frame-Options": "SAMEORIGIN"
+            if request.url.path == "/libras.html"
+            else "DENY",
         }
     )
     return response
@@ -396,3 +399,6 @@ def update_account(actor: int, data: State, u=Depends(require_manager), c=Depend
         c.execute(text("delete from invite where actor=:a"), {"a": actor})
     audit(c, u.id, ("Reativação" if data.active else "Suspensão") + f" #{actor}")
     return {"ok": True}
+
+
+app.include_router(routes(user, db, audit, scope, params))

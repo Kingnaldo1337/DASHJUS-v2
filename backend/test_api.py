@@ -154,3 +154,21 @@ def test_management(monkeypatch):
     assert not next(
         a["active"] for a in c.get("/api/admin").json()["accounts"] if a["id"] == target
     )
+
+
+def test_support():
+    c = login("paciente")
+    payload = {"category": "Sugestão", "description": "Exemplo fictício", "claim_id": 2}
+    assert c.post("/api/tickets", json=payload).status_code == 404
+    result = c.post("/api/tickets", json={**payload, "claim_id": 1})
+    assert result.status_code == 201
+    path = "/api/tickets/" + str(result.json()["id"])
+    reply = {"status": "Planejado", "response": "Teste"}
+    assert c.post(path, json=reply).status_code == 403
+    assert login("gestor2").post(path, json=reply).status_code == 404
+    assert not login("paciente2").get("/api/tickets").json()
+    assert login("gestor").post(path, json=reply).is_success
+    assert c.get("/api/tickets").json()[0]["response"] == "Teste"
+    assert c.post("/api/usability", json={"answers": [5, 1] * 5}).json()["score"] == 100
+    assert c.post("/api/usability", json={"answers": [1, 5] * 5}).json()["score"] == 0
+    assert c.post("/api/usability", json={"answers": [1]}).status_code == 422
