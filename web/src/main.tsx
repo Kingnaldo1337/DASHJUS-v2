@@ -87,6 +87,62 @@ function History({ id }: { id: number }) {
     </details>
   );
 }
+function Follow({ claims }: { claims: Claim[] }) {
+  const [id, choose] = useState(claims[0]?.id);
+  const row = claims.find((x) => x.id === id);
+  if (!row)
+    return (
+      <article>Nenhum processo vinculado. Consulte Ajuda e contato.</article>
+    );
+  return (
+    <>
+      <article>
+        <label>
+          1. Escolha o processo que quer consultar
+          <select value={id} onChange={(e) => choose(Number(e.target.value))}>
+            {claims.map((x) => (
+              <option value={x.id} key={x.id}>
+                {x.item} · #{x.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p>Iniciado em {row.filed.split("-").reverse().join("/")}</p>
+      </article>
+      <h2>2. Veja como está agora</h2>
+      <div className="charts follow">
+        <article>
+          <Scale /> Justiça<strong>{row.court}</strong>
+          <p>Uma decisão favorável não confirma o atendimento.</p>
+        </article>
+        <article>
+          <HeartPulse /> Saúde<strong>{row.health}</strong>
+          <p>Referência da simulação · 31/12/2025</p>
+        </article>
+      </div>
+      <article className={row.late ? "late" : "next"}>
+        <h2>3. O que você precisa fazer agora</h2>
+        <strong>{row.next}</strong>
+        <p>
+          Prazo simulado ·{" "}
+          {row.deadline?.split("-").reverse().join("/") ??
+            "Ainda não informado"}{" "}
+          {row.late ? "· Prazo vencido" : ""}
+        </p>
+        <small>
+          Exemplo fictício para avaliação do portal. Não use para tomar decisões
+          reais.
+        </small>
+      </article>
+      <article>
+        <History key={id} id={id} />
+        <p>
+          <a href={"/api/pdf/" + id}>Baixar resumo em PDF</a>
+        </p>
+      </article>
+    </>
+  );
+}
 function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
   const [search, set] = useState("");
   const filtered = claims.filter((x) =>
@@ -305,6 +361,8 @@ function App() {
           <Help />
         ) : page === "Gestão interna" ? (
           <Admin />
+        ) : !mgr && index === 0 ? (
+          <Follow claims={user.claims} />
         ) : !mgr || index === 1 || index === 2 ? (
           <Cases
             key={page}

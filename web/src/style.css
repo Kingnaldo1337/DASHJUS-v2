@@ -323,3 +323,19 @@ p {
   border-radius: 12px;
   font-size: 0.88rem;
 }
+.follow article:first-child {
+  background: #fffcf5;
+  border-color: #e7d9b9;
+}
+.follow article:last-child {
+  background: #effbf8;
+  border-color: #a8d8d2;
+}
+article.next {
+  background: #e0f4ff;
+  border-color: #bbdff2;
+}
+article.late {
+  background: #fff7ef;
+  border-color: #e1a166;
+}

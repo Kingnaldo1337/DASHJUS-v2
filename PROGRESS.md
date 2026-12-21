@@ -168,3 +168,7 @@ Migração 004 vincula paciente e município no banco e impede contas duplicadas
 ## Contêiner e privacidade
 
 Dockerfile, compose.yaml, compose.ca.yaml, stack e backend/container_app.py servem o build estático e a API em 8080 com usuário sem privilégios. A instalação inicialmente rejeitou o certificado do proxy. O build passou usando o conjunto de CAs do sistema apenas na instalação. A primeira execução não conseguiu ler alembic.ini com permissões privadas. COPY com proprietário 10001 corrigiu o acesso. Banco e aplicação passaram nos healthchecks. docs/privacidade.md registra riscos e decisões de LGPD pendentes.
+
+## Portal do paciente
+
+A versão 2605969 passou nos dois testes Playwright em Docker. Em seguida, backend/tracking.py e web/src passaram a separar a seleção, a Justiça, a Saúde e o próximo passo. O prazo de 15 dias é um cenário sintético simplificado e exige comparação adicional com o enriquecimento do original. O PDF inclui histórico e o aviso de simulação. pdftotext confirmou o processo fictício 121, a situação de atraso e o histórico. 17 testes backend aprovados, build e 2 testes Playwright locais aprovados, incluindo axe no acompanhamento e na visão geral. Revisada a imagem móvel. Falta comparar todas as variantes de tratamento e relatório com o PETSUS.

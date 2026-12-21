@@ -1,6 +1,5 @@
 from datetime import date
 from hashlib import sha256
-from io import BytesIO
 from secrets import token_urlsafe
 from typing import Literal
 
@@ -8,11 +7,11 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
-from reportlab.pdfgen.canvas import Canvas
 from sqlalchemy import text
 
 from access import Credentials, Enrollment, authenticate, locked
 from database import engine
+from tracking import guidance, render_summary
 
 app = FastAPI(docs_url=None, redoc_url=None)
 app.add_middleware(
@@ -150,16 +149,20 @@ def home(u=Depends(user), c=Depends(db)):
     rows = (
         c.execute(
             text(
-                "select k.id,filed,outcome,health,demand,item,urgent,injunction"
+                "select k.id,filed,outcome,health,demand,item,urgent,injunction,days"
                 + scope
-                + " order by filed desc,k.id"
+                + " order by filed+days desc,k.id"
             ),
             params(u),
         )
         .mappings()
         .all()
     )
-    return {"role": u.role, "city": u.name, "claims": [dict(r) for r in rows]}
+    return {
+        "role": u.role,
+        "city": u.name,
+        "claims": [{**dict(r), **guidance(r)} for r in rows],
+    }
 
 
 def publishable(rows):
@@ -249,22 +252,14 @@ def pdf(claim: int, u=Depends(user), c=Depends(db)):
     if not row:
         raise HTTPException(404)
     audit(c, u.id, "Resumo PDF")
-    buf = BytesIO()
-    doc = Canvas(buf)
-    for i, line in enumerate(
-        [
-            "DASHJUS | Demonstração sintética",
-            f"Processo {claim} | {row.filed}",
-            row.item,
-            "Justiça: " + row.outcome,
-            "Saúde: " + row.health,
-            "Sem validade clínica ou jurídica.",
-        ]
-    ):
-        doc.drawString(48, 780 - 32 * i, line)
-    doc.save()
+    events = c.execute(
+        text(
+            "select at,track,description from movement where claim_id=:id order by at,id"
+        ),
+        {"id": claim},
+    ).all()
     return Response(
-        buf.getvalue(),
+        render_summary(row, events),
         media_type="application/pdf",
         headers={"Content-Disposition": "attachment; filename=resumo.pdf"},
     )

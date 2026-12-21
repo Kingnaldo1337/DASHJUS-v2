@@ -34,8 +34,15 @@ for (const width of [390, 1440]) {
     await expect(page.getByText("Competência judicial simulada")).toBeVisible();
     await page.getByText("Sair").click();
     await page.getByText("Portal do paciente").click();
-    await expect(page.locator("article")).toHaveCount(3);
+    await expect(page.getByRole("combobox").locator("option")).toHaveCount(3);
+    await page.getByRole("combobox").selectOption("121");
+    await expect(page.getByText("Atendimento atrasado")).toBeVisible();
+    await expect(page.getByText(/Prazo vencido/)).toBeVisible();
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations.map((v) => v.id)).toEqual([]);
     await page.screenshot({ path: "/tmp/patient" + width + ".png" });
+    await page.getByRole("button", { name: "Meus processos" }).click();
+    await expect(page.locator("article")).toHaveCount(3);
     await page.getByRole("searchbox").fill("#121");
     await expect(page.locator("article")).toHaveCount(1);
     await page.getByText("Histórico de movimentações").click();
