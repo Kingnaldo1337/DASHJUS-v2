@@ -3,6 +3,7 @@ import { api, money } from "./client";
 import { Files, Users, Wallet, Clock, Scale } from "lucide-react";
 type Series = Record<string, number>;
 type Stats = {
+  export: { headers: string[]; rows: (string | number)[][] };
   pharmacy: null | {
     total: number;
     annual: number;
@@ -247,7 +248,63 @@ export function Analytics({ page }: { page: string }) {
           distintos.
         </article>
       ) : (
-        <Results d={data} page={page} />
+        <>
+          <Results d={data} page={page} />
+          {page === "Visão Geral" && (
+            <article>
+              <details>
+                <summary>Base analítica protegida</summary>
+                <p>
+                  Dados agrupados por município e demanda, sem identificadores
+                  pessoais ou de processos. Os arquivos seguem os filtros
+                  aplicados e a supressão de grupos pequenos.
+                </p>
+                {data.export.rows.length ? (
+                  <>
+                    <div className="table-wrap">
+                      <table>
+                        <caption>Demandas publicáveis</caption>
+                        <thead>
+                          <tr>
+                            {data.export.headers.map((h) => (
+                              <th key={h} scope="col">
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.export.rows.map((row) => (
+                            <tr key={row[1]}>
+                              {data.export.headers.map((h, i) => (
+                                <td key={h}>
+                                  {i === 4 || i === 5
+                                    ? money(Number(row[i]))
+                                    : row[i].toLocaleString("pt-BR")}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>
+                      <a href={"/api/exports/csv?" + query}>
+                        Baixar CSV protegido
+                      </a>{" "}
+                      ·{" "}
+                      <a href={"/api/exports/xlsx?" + query}>
+                        Baixar Excel protegido
+                      </a>
+                    </p>
+                  </>
+                ) : (
+                  <p>Nenhum grupo publicável.</p>
+                )}
+              </details>
+            </article>
+          )}
+        </>
       )}
     </>
   );

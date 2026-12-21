@@ -12,6 +12,7 @@ from access import Credentials, Enrollment, authenticate, locked
 from batches import routes as batch_routes
 from database import engine
 from distributions import distributions, protect_cards, publishable
+from exports import HEADERS, encode, protected_rows
 from filters import Filters
 from pharmacy import pharmacy_summary
 from support import routes
@@ -226,12 +227,7 @@ def home(u=Depends(user), c=Depends(db, scope="function")):
     }
 
 
-@app.get("/api/metrics")
-def metrics(
-    filters: Annotated[Filters, Query()],
-    u=Depends(user),
-    c=Depends(db, scope="function"),
-):
+def analytic_scope(filters, u):
     if u.role != "gestor":
         raise HTTPException(403)
     conditions, args = filters.sql()
@@ -242,6 +238,38 @@ def metrics(
         + conditions
     )
     args.update(params(u))
+    return where, args
+
+
+@app.get("/api/exports/{kind}")
+def export(
+    kind: Literal["csv", "xlsx"],
+    filters: Annotated[Filters, Query()],
+    u=Depends(user),
+    c=Depends(db, scope="function"),
+):
+    where, args = analytic_scope(filters, u)
+    rows = protected_rows(c, where, args, u.name)
+    if not rows:
+        raise HTTPException(404)
+    data, mime = encode(rows, kind)
+    audit(c, u.id, "Exportação agregada " + kind)
+    return Response(
+        data,
+        media_type=mime,
+        headers={
+            "Content-Disposition": f"attachment; filename=dashjus_protegido.{kind}"
+        },
+    )
+
+
+@app.get("/api/metrics")
+def metrics(
+    filters: Annotated[Filters, Query()],
+    u=Depends(user),
+    c=Depends(db, scope="function"),
+):
+    where, args = analytic_scope(filters, u)
     row = (
         c.execute(
             text(
@@ -262,6 +290,10 @@ def metrics(
     if row.pacientes < 5:
         return {"protected": True}
     data = dict(row)
+    data["export"] = {
+        "headers": HEADERS,
+        "rows": protected_rows(c, where, args, u.name),
+    }
     data.update(distributions(c, where, args))
     data["pharmacy"] = pharmacy_summary(c, where, args)
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:

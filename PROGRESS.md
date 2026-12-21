@@ -224,3 +224,7 @@ O teste móvel voltou à entrada após escolher o gestor. Uma reprodução com a
 ## Assistência farmacêutica
 
 Migração 008, pharmacy.py, carga, importador, API e Analytics.tsx separam projeção anual, estimativa da causa e preço por administração. Exibem incorporação à RENAME, protocolo e dispensação com supressão. A amostra local usa o item fictício A com dois cenários (CEAF 1A e não incorporado), 12 administrações anuais e 30 demandas por município. Não corresponde a catálogo, prescrição ou preços oficiais. O modo de importação sintética considera os novos itens não incorporados. Validação integrada de 26 testes Python, lint, build e 8 Playwright. A equivalência por DCB e apresentação depende de novos cenários sintéticos.
+
+## Exportação protegida
+
+backend/exports.py, api.py e Analytics.tsx permitem ao gestor baixar CSV e Excel com estatísticas municipais filtradas por tipo de demanda. Há supressão complementar, auditoria e tratamento de fórmulas. test_exports.py e navigation.spec.ts cobrem a entrega. Passaram 27 testes Python, Oxlint, build e 9 jornadas Chromium. Faltam dimensões de UF e natureza.

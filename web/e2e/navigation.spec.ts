@@ -105,3 +105,20 @@ test("Quartis e custo acumulado no celular", async ({ page }) => {
     page.getByRole("cell", { name: "5", exact: true }),
   ).toBeVisible();
 });
+
+test("Exporta apenas o recorte publicável", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Portal do gestor").click();
+  await page
+    .getByRole("combobox", { name: "Demanda", exact: true })
+    .selectOption("Exame");
+  await page.getByText("Aplicar filtros").click();
+  await expect(page.getByText("30", { exact: true }).first()).toBeVisible();
+  await page.getByText("Base analítica protegida").click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  const download = page.waitForEvent("download");
+  await page.getByText("Baixar Excel protegido").click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("dashjus_protegido.xlsx");
+  expect(file.url()).toContain("demand=Exame");
+});
