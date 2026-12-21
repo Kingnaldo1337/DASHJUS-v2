@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+if [[ ! -f .env.demo ]]; then openssl rand -hex 32 > .env.demo; fi
+export DJ_PASSWORD=$(cat .env.demo)
+if [[ -f /etc/ssl/certs/ca-certificates.crt ]]; then export COMPOSE_FILE=compose.yaml:compose.ca.yaml; fi
+if [[ ${1:-} == stop ]]; then docker compose --profile full stop; exit; fi
+docker compose --profile full up -d --build --wait

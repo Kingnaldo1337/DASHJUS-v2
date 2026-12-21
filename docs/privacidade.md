@@ -1,0 +1,25 @@
+# Privacidade e limites operacionais
+
+Nesta versão local, os dois municípios e todos os processos são fictícios. Nunca apontar o código para bases de atendimento. A ativação de acesso local não homologa um sistema de identidade. Não cadastrar informações pessoais nem usar as simulações para orientar atendimentos ou decisões judiciais.
+
+## Controles verificados e limites
+
+- O servidor aplica vínculo de paciente e município às consultas, históricos e PDFs. A base da demonstração não possui registros reais. O seletor de demonstração permite trocar de identidade e precisa estar ausente de qualquer ambiente institucional.
+- O recorte analítico usa no mínimo cinco pacientes distintos e supressão complementar por série. Análises por diferença entre consultas, exportações, reidentificação indireta e quebra de sigilo por usuários internos exigem revisão independente.
+- A API usa cookies HttpOnly e SameSite estrito no caminho /api, sem cache e com duração de 30 minutos. O cookie local usa HTTP em loopback. Homologação exige HTTPS, Secure, expiração por inatividade, política de sessões simultâneas, trilha íntegra e testes próprios.
+- Os logs de acesso do Uvicorn estão desativados. A auditoria de desenvolvimento contém identificadores internos, horário e tipo de ação. Não incluir senhas, códigos, identificadores clínicos ou conteúdo dos registros. Avaliar também logs de proxy, exceções e telemetria.
+- O PDF sintético é um resumo simplificado. Antes de exportar documentos institucionais, revisar minimização, retenção e acesso a arquivos temporários. Não enviar informações pessoais ou clínicas a serviços de IA.
+
+## Decisões necessárias antes de dados reais
+
+| Tema | Responsável a designar | Evidência esperada |
+|---|---|---|
+| Finalidade, necessidade e base legal de cada tratamento, inclusive saúde | Controlador e jurídico | Registro de operações e análise dos arts. 7, 11 e 23 da LGPD |
+| Direitos e transparência | Encarregado e atendimento | Aviso de privacidade acessível, identificação segura, canal e prazos |
+| Compartilhamento entre municípios e operadores | Jurídico e gestores | Instrumentos de compartilhamento e matriz de acesso aprovada |
+| Risco, incidentes e continuidade | Segurança e encarregado | Avaliação de impacto, plano de resposta e comunicação, RPO/RTO e simulado de restauração |
+| Retenção, descarte e evidência judicial | Arquivo, jurídico e TI | Tabela de temporalidade, suspensão de descarte e política de cópias cifradas |
+| Acessibilidade e recursos externos | TI e acessibilidade | Validação com usuários, revisão dos fluxos de rede de VLibras e alternativas de suporte |
+| Identidade e recuperação | TI e gestores | Processo de verificação de vínculo, MFA, revogação, segregação de funções e canal de recuperação |
+
+A avaliação institucional e jurídica está pendente. Não há declaração de conformidade integral.

@@ -11,5 +11,23 @@ services:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "dashjus_demo"]
       interval: 2s
       retries: 20
+  app:
+    profiles: [full]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:8080:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DJ_MODE: demo
+      DJ_PASSWORD: ${DJ_PASSWORD:?execute ./dev}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/mode')"]
+      interval: 3s
+      retries: 15
 volumes:
   demo:

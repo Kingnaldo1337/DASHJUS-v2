@@ -2,7 +2,7 @@
 
 ## Situação inicial
 
-Status: análise estática iniciada.
+Status em desenvolvimento. Há uma aplicação local integrada com dados sintéticos. A marcação indica validação do item no escopo local descrito no registro. Itens em aberto incluem entregas parciais, sem equivalência integral demonstrada.
 
 Projeto original:
 https://github.com/Kingnaldo1337/PETSUS
@@ -13,40 +13,40 @@ existentes e melhorando segurança e escalabilidade.
 
 ## Etapa 1 — Análise do sistema original
 
-- [ ] Inventariar todas as telas.
+- [x] Inventariar todas as telas.
 - [ ] Inventariar todas as funcionalidades.
 - [ ] Mapear regras de negócio.
-- [ ] Identificar dependências.
+- [x] Identificar dependências.
 - [ ] Registrar comportamento dos indicadores.
-- [ ] Identificar riscos e limitações.
+- [x] Identificar riscos e limitações.
 
 ## Etapa 2 — Infraestrutura e arquitetura
 
 - [x] Criar estrutura do frontend.
 - [x] Criar estrutura do backend.
-- [ ] Configurar Docker.
+- [x] Configurar Docker.
 - [ ] Configurar ambientes.
 - [x] Configurar GitHub Actions.
 - [x] Configurar testes automatizados.
 
 ## Etapa 3 — Banco de dados
 
-- [ ] Criar modelo relacional.
+- [x] Criar modelo relacional.
 - [x] Configurar PostgreSQL.
-- [ ] Implementar migrações.
+- [x] Implementar migrações.
 - [x] Criar dados sintéticos.
 - [ ] Implementar importação do Excel.
-- [ ] Testar persistência e consistência.
+- [x] Testar persistência e consistência.
 
 ## Etapa 4 — Autenticação e permissões
 
-- [ ] Login.
-- [ ] Cadastro autorizado.
+- [x] Login.
+- [x] Cadastro autorizado.
 - [ ] Recuperação de senha.
-- [ ] Autenticação multifator.
+- [x] Autenticação multifator.
 - [ ] Controle de sessões.
-- [ ] Isolamento por paciente.
-- [ ] Controle de acesso por município.
+- [x] Isolamento por paciente.
+- [x] Controle de acesso por município.
 - [ ] Auditoria de autenticação.
 - [ ] Testes de segurança.
 
@@ -69,11 +69,11 @@ existentes e melhorando segurança e escalabilidade.
 
 - [ ] Meu acompanhamento.
 - [ ] Meus processos.
-- [ ] Histórico de movimentações.
+- [x] Histórico de movimentações.
 - [ ] Relatórios PDF.
 - [ ] Ajuda e contato.
 - [ ] Acessibilidade.
-- [ ] Testes de isolamento.
+- [x] Testes de isolamento.
 
 ## Etapa 7 — Administração
 
@@ -92,25 +92,25 @@ existentes e melhorando segurança e escalabilidade.
 - [ ] Revisar exposição de dados.
 - [ ] Implementar rate limiting.
 - [ ] Revisar logs.
-- [ ] Auditar dependências.
+- [x] Auditar dependências.
 - [ ] Testar backups e restauração.
-- [ ] Documentar requisitos da LGPD.
+- [x] Documentar requisitos da LGPD.
 
 ## Etapa 9 — Validação
 
-- [ ] Testes unitários do backend.
-- [ ] Testes de integração.
-- [ ] Testes unitários do frontend.
-- [ ] Testes ponta a ponta.
+- [x] Testes unitários do backend.
+- [x] Testes de integração.
+- [x] Testes unitários do frontend.
+- [x] Testes ponta a ponta.
 - [ ] Testes de carga.
-- [ ] Testes responsivos.
+- [x] Testes responsivos.
 - [ ] Testes de acessibilidade.
 - [ ] Revisão de segurança.
 
 ## Etapa 10 — Implantação
 
 - [ ] Documentação técnica.
-- [ ] Documentação de instalação.
+- [x] Documentação de instalação.
 - [ ] Ambiente de homologação.
 - [ ] Configuração HTTPS.
 - [ ] Configuração de domínio.
@@ -135,8 +135,7 @@ Infraestrutura — ./dev test aplicou Alembic 001 em PostgreSQL 16 e verificou a
 
 ## Próxima ação
 
-Conferir os fluxos com dados sintéticos e ampliar
-o inventário de funcionalidades para orientar a migração.
+Reexecutar as verificações do README, conferir o último registro e ampliar as comparações sintéticas por página. Não executar app.py com a planilha do repositório de referência.
 
 ## API de demonstração
 
@@ -165,3 +164,7 @@ Executado o renderizador Streamlit original de Visão Geral isolado, com dados s
 ## Administração local
 
 Migração 004 vincula paciente e município no banco e impede contas duplicadas para o mesmo paciente. backend/api.py e web/src/Accounts.tsx permitem criação, suspensão e reativação no modo protegido, com auditoria e revogação. A exclusão física fica pendente de política de retenção. dev e verify-access criam banco temporário de teste. Pytest 16 aprovados. O primeiro teste protegido de navegador falhou por concorrência com Vite. Substituído por build estático em FastAPI local no banco temporário, com ativação TOTP, cadastro, suspensão e saída aprovados (1 Playwright). CI configurado, sem execução remota confirmada.
+
+## Contêiner e privacidade
+
+Dockerfile, compose.yaml, compose.ca.yaml, stack e backend/container_app.py servem o build estático e a API em 8080 com usuário sem privilégios. A instalação inicialmente rejeitou o certificado do proxy. O build passou usando o conjunto de CAs do sistema apenas na instalação. A primeira execução não conseguiu ler alembic.ini com permissões privadas. COPY com proprietário 10001 corrigiu o acesso. Banco e aplicação passaram nos healthchecks. docs/privacidade.md registra riscos e decisões de LGPD pendentes.

@@ -40,3 +40,9 @@ Execute o E2E em modo de demonstração. A restauração cria e remove um banco 
 Consulte AGENTS.md, PROGRESS.md e docs/migracao.md antes de contribuir. O diagnóstico .devcheck não faz parte da aplicação.
 
 Execute os testes em série. Tanto `./dev test` quanto `./verify-access` criam um banco temporário dashjus_test e encerram a execução se ele já existir. O segundo comando compila o cliente, inicia o modo protegido na porta local 8011 e exercita ativação MFA e suspensão em Chromium. Para cadastro manual, entre como gestor no modo protegido e use Gestão interna. Apenas contas do próprio município podem ser administradas. Emita o convite com `./dev invite IDENTIFICADOR`.
+
+## Aplicação completa em Docker
+
+Em Linux com Docker Compose e BuildKit, use `./stack` para compilar o cliente, executar Alembic, inserir a amostra e servir React e FastAPI na porta local 8080. O perfil full reutiliza o banco sintético da execução local. Use apenas um modo por vez. O build utiliza o conjunto de autoridades certificadoras do sistema se disponível, montado somente durante a instalação. A aplicação roda sem privilégios e com sistema de arquivos somente leitura.
+
+Teste o contêiner com `DJ_STACK=1 npm --prefix web run e2e` após instalar as dependências de teste na máquina. Encerre com `./stack stop` (também interrompe o banco local). Este perfil é exclusivo de demonstração. Leia [limites e revisão de privacidade](docs/privacidade.md).
