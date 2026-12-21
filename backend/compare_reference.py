@@ -1,7 +1,7 @@
 """Comparação opcional contra checkout de código revisado, sem carregar o Excel."""
 
 import pandas as pd
-from petsus.data.demo import enrich_process_tracking
+from petsus.data.demo import enrich_judicialization, enrich_process_tracking
 from petsus.data.metrics import calculate_kpis
 
 from database import engine
@@ -32,6 +32,10 @@ def compare():
     base["idade"] = base.paciente_id + 18
     base["municipio"] = 1 + (base.paciente_id - 1) // 30
     orig = enrich_process_tracking(base, REFERENCE)
+    orig["natureza"] = orig.tipo_demanda.replace(
+        {"Medicamento": "Medicamentos", "Exame": "Exames"}
+    )
+    orig = enrich_judicialization(orig)
     for i, r in raw.iterrows():
         x = guidance(r)
         y = orig.iloc[i]
@@ -85,6 +89,14 @@ def compare():
                     )
                 ]
                 checks = {
+                    "avoidable": (
+                        subset,
+                        subset.judicializacao_potencialmente_evitavel == "Sim",
+                    ),
+                    "available": (
+                        subset,
+                        subset.disponibilidade_administrativa == "Sim",
+                    ),
                     "started": (subset, subset.etapa_saude_ordem > 0),
                     "late": (subset, subset.indicador_atraso == "Sim"),
                     "continuous": (
@@ -111,7 +123,13 @@ def compare():
                     )
                 }
                 assert set(actual["suppressed"]) == hidden
-                for field in ("started", "late", "continuous"):
+                for field in (
+                    "started",
+                    "late",
+                    "continuous",
+                    "avoidable",
+                    "available",
+                ):
                     expected_count = (
                         None if field in hidden else int(checks[field][1].sum())
                     )
@@ -128,6 +146,20 @@ def compare():
                         actual[key]
                         == subset.groupby(column).size().loc[safe.index].to_dict()
                     ), (city, demand, key)
+                published = {}
+                for _, part in subset.groupby(
+                    [
+                        "judicializacao_potencialmente_evitavel",
+                        "disponibilidade_administrativa",
+                    ]
+                ):
+                    by_cause = part.groupby("causa_judicializacao")
+                    sizes = by_cause.paciente_id.nunique()
+                    safe = sizes[sizes >= 5]
+                    if len(sizes) - len(safe) == 1 and not safe.empty:
+                        safe = safe.drop(safe.idxmin())
+                    published.update(by_cause.size().loc[safe.index].to_dict())
+                assert actual["causes"] == published
                 for k in expected.keys() & actual.keys():
                     if k in hidden:
                         assert actual[k] is None

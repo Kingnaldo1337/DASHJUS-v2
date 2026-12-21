@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 from zlib import crc32
 
+from prevention import triage
 from stages import (
     GENERAL_HEALTH_STAGES,
     JUDICIAL_STAGES,
@@ -209,15 +210,16 @@ def project(c, rows):
                 "started": info["started"],
                 "late": info["late"],
                 "continuous": info["continuous"],
+                **triage(row),
             }
         )
     if items:
         c.execute(
             text("""insert into projection
-  (claim_id,effective_days,granted,last_event,justice_stage,care_stage,started,late,continuous)
-  values(:id,:days,:granted,:last,:justice,:care,:started,:late,:continuous)
+  (claim_id,effective_days,granted,last_event,justice_stage,care_stage,started,late,continuous,cause,avoidable,available)
+  values(:id,:days,:granted,:last,:justice,:care,:started,:late,:continuous,:cause,:avoidable,:available)
   on conflict(claim_id) do update set effective_days=excluded.effective_days,granted=excluded.granted,last_event=excluded.last_event,
   justice_stage=excluded.justice_stage,care_stage=excluded.care_stage,
-  started=excluded.started,late=excluded.late,continuous=excluded.continuous"""),
+  started=excluded.started,late=excluded.late,continuous=excluded.continuous,cause=excluded.cause,avoidable=excluded.avoidable,available=excluded.available"""),
             items,
         )

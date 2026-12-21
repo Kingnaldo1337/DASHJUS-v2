@@ -17,6 +17,10 @@ type Stats = {
   started: number | null;
   late: number | null;
   continuous: number | null;
+  avoidable: number | null;
+  available: number | null;
+  causes: Series;
+  actions: Record<string, string>;
   justiceStages: Series;
   careStages: Series;
   idade_media: number;
@@ -525,7 +529,47 @@ function Results({ d, page }: { d: Stats; page: string }) {
         {page === "Custos" ? (
           <Plot title="Custo por tipo de demanda (R$)" series={d.demandCost} />
         ) : page === "Demandas" ? (
-          <Plot title="Itens demandados" series={d.items} />
+          <>
+            <Plot title="Itens demandados" series={d.items} />
+            <Plot
+              title="Causas simuladas de judicialização"
+              series={d.causes}
+            />
+            <article>
+              <h2>Triagem administrativa</h2>
+              <p>
+                Processos potencialmente evitáveis{" "}
+                <strong>
+                  {d.avoidable == null
+                    ? "Suprimido"
+                    : d.avoidable +
+                      " (" +
+                      ((100 * d.avoidable) / d.total).toLocaleString("pt-BR", {
+                        maximumFractionDigits: 1,
+                      }) +
+                      "%)"}
+                </strong>
+              </p>
+              <p>
+                Com disponibilidade administrativa{" "}
+                <strong>{d.available ?? "Suprimido"}</strong>
+              </p>
+              <p>
+                Hipóteses simuladas para revisão humana. A classificação não
+                comprova que o processo poderia ter sido evitado.
+              </p>
+              <dl>
+                {Object.entries(d.actions).map(([label, action]) => (
+                  <div key={label}>
+                    <dt>
+                      <strong>{label}</strong>
+                    </dt>
+                    <dd>{action}</dd>
+                  </div>
+                ))}
+              </dl>
+            </article>
+          </>
         ) : page === "Competência" ? (
           <Plot
             title="Componente da assistência farmacêutica"

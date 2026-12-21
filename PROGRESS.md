@@ -232,3 +232,9 @@ backend/exports.py, api.py e Analytics.tsx permitem ao gestor baixar CSV e Excel
 ## Recuperação da demonstração
 
 verify-restore e scripts/backup_demo.py geraram cópia cifrada e validaram duas restaurações descartáveis. Doze tabelas idênticas, 180 processos, três tabelas temporárias vazias. Chave e arquivo com modo 600. Uma cópia truncada foi rejeitada antes da criação do banco. Ruff passou. README documenta o ensaio e suas limitações. Pendente custódia externa.
+
+## Triagem em Demandas
+
+Migração 009, prevention.py e tracking.py reproduzem causas simuladas, disponibilidade e classificação para revisão humana. API, distributions.py e Analytics.tsx exibem estatísticas e orientações das causas publicáveis. Em Vila Aurora há 44 de 90 processos potencialmente evitáveis (48,9%). A revisão em Chromium mostrou que o total disponível permitia deduzir uma categoria pequena. A supressão complementar passou a operar dentro de cada combinação de disponibilidade e evitabilidade. test_prevention.py cobre a regressão. Não há garantia contra inferência entre consultas sucessivas.
+
+compare_reference.py confirmou os indicadores e grupos nos oito recortes da amostra. Passaram 28 testes Python, 4 Vitest, Ruff, Oxlint, build e o fluxo protegido de verify-access. O ensaio local de 80 requisições teve p95 de 186 ms. npm audit e pip-audit sobre o lock não apontaram vulnerabilidades conhecidas. Há aviso de depreciação do cliente HTTP de testes.

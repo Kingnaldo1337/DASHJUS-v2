@@ -276,6 +276,7 @@ def metrics(
                 """select count(*) total,count(distinct patient) pacientes,sum(cost) custo,avg(cost) ticket,avg(effective_days) tempo,
  count(*) filter(where started) started,count(*) filter(where late) late,
  count(*) filter(where continuous) continuous,
+ count(*) filter(where avoidable) avoidable,count(*) filter(where available) available,
  count(*) filter(where urgent) urgentes,100.0*avg(granted::int) liminar,
  count(*) filter(where outcome in ('Procedente','Parcialmente procedente','Improcedente')) julgados,
  count(*) filter(where outcome='Procedente') integral,count(*) filter(where outcome='Parcialmente procedente') parcial,
@@ -328,6 +329,23 @@ def metrics(
                 args,
             ).all()
         )
+    from prevention import ACTIONS
+
+    # As contagens dos cartões permitem subtrações dentro de cada estrato.
+    strata = {}
+    for label, n, people, avoidable, available in c.execute(
+        text(
+            "select cause,count(*),count(distinct patient),avoidable,available"
+            + where
+            + " group by cause,avoidable,available order by cause"
+        ),
+        args,
+    ):
+        strata.setdefault((avoidable, available), []).append((label, n, people))
+    data["causes"] = {
+        k: v for rows in strata.values() for k, v in publishable(rows).items()
+    }
+    data["actions"] = {key: ACTIONS[key] for key in data["causes"] if key in ACTIONS}
     protect_cards(c, where, args, data)
     return data
 

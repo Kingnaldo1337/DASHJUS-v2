@@ -20,6 +20,18 @@ test("Menu do gestor e análises por área", async ({ page }) => {
       page.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
     await expect(page.locator(".barlayer path").first()).toBeVisible();
+    if (name === "Demandas") {
+      await expect(page.getByText("44 (48,9%)", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText(
+          "Revisar fila, prioridade e prazo do fluxo administrativo.",
+        ),
+      ).toBeVisible();
+      await page
+        .getByRole("heading", { name: "Triagem administrativa" })
+        .scrollIntoViewIfNeeded();
+      await page.screenshot({ path: "/tmp/triagem.png" });
+    }
     if (name === "Medicamentos") {
       await expect(page.getByText("50%", { exact: true })).toBeVisible();
       await expect(
