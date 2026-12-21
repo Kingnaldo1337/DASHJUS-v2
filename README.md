@@ -59,3 +59,11 @@ Na Gestão interna do modo protegido, baixe o modelo .xlsx e use a aba base_proc
 Com a demonstração sem escritas concorrentes, execute `./verify-restore`. O script grava uma cópia Fernet em .backups, imprime o caminho e restaura em banco descartável. Repita com `./verify-restore .backups/ARQUIVO.fernet`. A comparação exige a mesma versão dos dados atuais, inclusive auditoria e 180 processos. Sessões, convites e contadores de tentativas devem voltar vazios. O banco ativo permanece intacto. O dump cabe em memória apenas para a pequena amostra local.
 
 Guarde .env.backup separado das cópias ao arquivá-las. A chave e os arquivos permanecem locais e ignorados pelo Git. Não há rotação nem exclusão automática. Este ensaio não cobre perda do host, retenção institucional ou recuperação de produção.
+
+### Administração municipal sintética
+
+A revisão 013 reserva a administração local de Vila Aurora a `gestor` e a de Vale Azul a `gestor2`. Apenas as contas de referência com esses vínculos recebem a permissão na migração. Gestores adicionais já existentes perdem as permissões administrativas e de importação implícitas. A carga repetida não reativa contas nem altera concessões de usuários existentes.
+
+No modo protegido, abra Gestão interna com o administrador do município e cadastre um gestor. A conta começa sem acesso ao cadastro de usuários, aos eventos administrativos e à importação. Emita o convite local conforme o procedimento de ativação. Use **Autorizar importação** para liberar o modelo e a carga do Excel sintético. **Revogar importação** remove essa permissão. O servidor reavalia o vínculo nas requisições seguintes, mesmo que o formulário continue aberto. Reabra Gestão interna para atualizar a tela. A suspensão encerra as sessões e apaga a concessão. Reativar exige nova autorização de importação.
+
+A demonstração aberta continua sem edição de contas nem importação. Não há transferência de município nem criação de administradores pelo navegador. A designação institucional de administradores, a substituição de titulares e a política de revisão periódica continuam pendentes.

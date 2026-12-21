@@ -495,3 +495,11 @@ caption {
   height: 0.8rem;
   background: #125cc9;
 }
+.account-row {
+  overflow-wrap: anywhere;
+  border-top: 1px solid #dbe7ef;
+  padding-top: 0.75rem;
+}
+.account-row button {
+  margin-block: 0.25rem;
+}

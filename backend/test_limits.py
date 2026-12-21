@@ -57,3 +57,61 @@ def test_concurrent_limits(monkeypatch):
     for client in (first, second, other):
         assert client.post("/api/logout").is_success
         assert invalid(client).status_code == 401
+
+
+def test_municipal_delegation(monkeypatch):
+    monkeypatch.setenv("DJ_MODE", "protected")
+    admin, own = protected_client("gestor")
+    foreign, _ = protected_client("gestor2")
+    form = {"handle": "delegado", "role": "gestor"}
+    assert (
+        admin.post("/api/accounts", json={**form, "municipal_admin": True}).status_code
+        == 422
+    )
+    assert admin.post("/api/accounts", json=form).status_code == 201
+    delegate, actor = protected_client("delegado")
+    state = delegate.get("/api/admin").json()
+    assert not state["events"]
+    assert not state["accounts"] and not state["editable"] and not state["canImport"]
+    assert delegate.post("/api/accounts", json=form).status_code == 403
+    route = f"/api/accounts/{actor}/import"
+    permission = {"allowed": True}
+    assert delegate.post(route, json=permission).status_code == 403
+    assert foreign.post(route, json=permission).status_code == 404
+    assert admin.post(f"/api/accounts/{own}/import", json=permission).status_code == 403
+    patient = next(
+        a["id"]
+        for a in admin.get("/api/admin").json()["accounts"]
+        if a["role"] == "paciente"
+    )
+    assert (
+        admin.post(f"/api/accounts/{patient}/import", json=permission).status_code
+        == 404
+    )
+    assert delegate.get("/api/imports/template").status_code == 403
+    assert admin.post(route, json=permission).is_success
+    assert delegate.get("/api/imports/template").is_success
+    assert not delegate.get("/api/admin").json()["events"]
+    assert delegate.post("/api/accounts", json=form).status_code == 403
+    assert (
+        delegate.post(
+            "/api/imports", content=b"bad", headers={"Content-Type": MIME}
+        ).status_code
+        == 422
+    )
+    assert admin.post(route, json={"allowed": False}).is_success
+    assert (
+        delegate.post(
+            "/api/imports", content=b"bad", headers={"Content-Type": MIME}
+        ).status_code
+        == 403
+    )
+    assert admin.post(route, json=permission).is_success
+    assert admin.post(f"/api/accounts/{actor}", json={"active": False}).is_success
+    assert delegate.get("/api/admin").status_code == 401
+    assert admin.post(route, json=permission).status_code == 404
+    assert admin.post(f"/api/accounts/{actor}", json={"active": True}).is_success
+    fresh, _ = protected_client("delegado")
+    assert not fresh.get("/api/admin").json()["canImport"]
+    events = admin.get("/api/admin").json()["events"]
+    assert any(e["event"] == f"Importação revogada #{actor}" for e in events)

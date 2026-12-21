@@ -92,7 +92,7 @@ def user(
     row = (
         c.execute(
             text(
-                """select a.id,a.role,a.city,a.patient,city.name,city.uf,city.region,s.expires,s.idle_until,
+                """select a.id,a.role,a.city,a.patient,a.municipal_admin,a.import_grant,city.name,city.uf,city.region,s.expires,s.idle_until,
                 s.idle_until<now()+interval '14 minutes 45 seconds' as renew
                 from account a join city on city.id=a.city join session s on s.actor=a.id
                 where a.active and s.token=:t and least(s.expires,s.idle_until)>now()
@@ -403,17 +403,19 @@ def admin(u=Depends(user), c=Depends(db, scope="function")):
     if u.role != "gestor":
         raise HTTPException(403)
     return {
-        "editable": locked(),
+        "editable": locked() and u.municipal_admin,
+        "canImport": locked() and (u.municipal_admin or u.import_grant),
+        "municipality": {"name": u.name, "uf": u.uf, "region": u.region},
         "accounts": [
             dict(row)
             for row in c.execute(
                 text(
-                    "select id,handle,role,active,id=:actor as own from account where city=:city order by id"
+                    "select id,handle,role,active,municipal_admin,import_grant,id=:actor as own from account where city=:city order by id"
                 ),
                 {"actor": u.id, "city": u.city},
             ).mappings()
         ]
-        if locked()
+        if locked() and u.municipal_admin
         else [],
         "events": [
             dict(r)
@@ -423,7 +425,9 @@ def admin(u=Depends(user), c=Depends(db, scope="function")):
                 ),
                 params(u),
             ).mappings()
-        ],
+        ]
+        if not locked() or u.municipal_admin
+        else [],
         "rating": c.execute(
             text(
                 "select avg(rating) from feedback join account on actor=account.id where city=:city"
@@ -448,20 +452,21 @@ def history(claim: int, u=Depends(user), c=Depends(db, scope="function")):
 
 
 class NewAccount(BaseModel):
+    model_config = {"extra": "forbid"}
     handle: str = Field(pattern="^[a-z][a-z0-9]{3,31}$")
     role: Literal["gestor", "paciente"]
     patient: int | None = Field(default=None, ge=1, le=60)
 
 
-def require_manager(u=Depends(user)):
-    if not locked() or u.role != "gestor":
+def require_admin(u=Depends(user)):
+    if not locked() or u.role != "gestor" or not u.municipal_admin:
         raise HTTPException(403)
     return u
 
 
 @app.post("/api/accounts", status_code=201)
 def add_account(
-    data: NewAccount, u=Depends(require_manager), c=Depends(db, scope="function")
+    data: NewAccount, u=Depends(require_admin), c=Depends(db, scope="function")
 ):
     if (data.role == "paciente") != (data.patient is not None):
         raise HTTPException(422)
@@ -486,18 +491,19 @@ def add_account(
 
 
 class State(BaseModel):
+    model_config = {"extra": "forbid"}
     active: bool = Field(strict=True)
 
 
 @app.post("/api/accounts/{actor}")
 def update_account(
-    actor: int, data: State, u=Depends(require_manager), c=Depends(db, scope="function")
+    actor: int, data: State, u=Depends(require_admin), c=Depends(db, scope="function")
 ):
     if actor == u.id:
         raise HTTPException(403)
     if not c.execute(
         text(
-            "update account set active=:active where id=:id and city=:city returning id"
+            "update account set active=:active, import_grant=import_grant and :active where id=:id and city=:city and not municipal_admin returning id"
         ),
         {"active": data.active, "id": actor, "city": u.city},
     ).first():
@@ -509,5 +515,44 @@ def update_account(
     return {"ok": True}
 
 
+class ImportPermission(BaseModel):
+    model_config = {"extra": "forbid"}
+    allowed: bool = Field(strict=True)
+
+
+@app.post("/api/accounts/{actor}/import")
+def delegate_import(
+    actor: int,
+    data: ImportPermission,
+    u=Depends(require_admin),
+    c=Depends(db, scope="function"),
+):
+    if actor == u.id:
+        raise HTTPException(403)
+    target = c.scalar(
+        text("""
+      update account set import_grant=:allowed
+      where id=:actor and city=:city and active and role='gestor' and not municipal_admin
+      returning id
+    """),
+        {"actor": actor, "city": u.city, "allowed": data.allowed},
+    )
+    if target is None:
+        raise HTTPException(404)
+    audit(
+        c,
+        u.id,
+        ("Importação autorizada" if data.allowed else "Importação revogada")
+        + f" #{actor}",
+    )
+    return {"ok": True}
+
+
+def require_import(u=Depends(user)):
+    if not locked() or u.role != "gestor" or not (u.municipal_admin or u.import_grant):
+        raise HTTPException(403)
+    return u
+
+
 app.include_router(routes(user, db, audit, scope, params))
-app.include_router(batch_routes(require_manager, db))
+app.include_router(batch_routes(require_import, db))

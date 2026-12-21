@@ -131,7 +131,10 @@ def import_demo(c, content, actor):
         ):
             raise ValueError("Inconsistência no lote")
     city = c.execute(
-        text("select city from account where id=:id and role='gestor'"), {"id": actor}
+        text(
+            "select city from account where id=:id and role='gestor' and active and (municipal_admin or import_grant) for share"
+        ),
+        {"id": actor},
     ).scalar()
     if not city:
         raise PermissionError

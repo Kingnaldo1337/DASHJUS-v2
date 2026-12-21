@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -37,6 +38,36 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   page.once("dialog", (d) => d.accept());
   await account.getByText("Suspender").click();
   await expect(account).toContainText("Suspensa");
+  await expect(page.getByText("Vila Aurora · PE · Nordeste")).toBeVisible();
+  await page.getByLabel("Usuário local").fill("operador");
+  await page
+    .getByRole("combobox", { name: "Perfil", exact: true })
+    .selectOption("gestor");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  const operator = page.locator("p").filter({ hasText: "operador" });
+  page.once("dialog", (d) => d.accept());
+  await operator.getByText("Autorizar importação").click();
+  await expect(operator.getByText("Revogar importação")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 900 });
+  const accounts = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Contas do município" }) })
+    .last();
+  await accounts.screenshot({
+    path: "/tmp/accounts13.png",
+    animations: "disabled",
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+  page.once("dialog", (d) => d.accept());
+  await operator.getByText("Revogar importação").click();
+  await expect(operator.getByText("Autorizar importação")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByText("modelo sintético de Excel").click();
   const path = await (await download).path();

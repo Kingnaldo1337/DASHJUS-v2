@@ -22,7 +22,9 @@ def seed():
    when id%10<9 then 'Condição C'
    else 'Condição D' end
  WHERE id between 1 and 60 AND clinical_group IS NULL;
- INSERT INTO account(handle,city,patient,role) VALUES ('gestor',1,null,'gestor'),('paciente',1,1,'paciente'),('gestor2',2,null,'gestor'),('paciente2',1,2,'paciente') ON CONFLICT DO NOTHING;
+ INSERT INTO account(handle,city,patient,role,municipal_admin) VALUES
+ ('gestor',1,null,'gestor',true),('paciente',1,1,'paciente',false),
+ ('gestor2',2,null,'gestor',true),('paciente2',1,2,'paciente',false) ON CONFLICT DO NOTHING;
  INSERT INTO claim
  SELECT i,1+(i-1)%60,date '2025-01-01'+((i*23+i/7)%300),
  (array['Procedente','Parcialmente procedente','Improcedente','Em andamento','Acordo'])[1+i%5],

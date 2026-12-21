@@ -257,6 +257,8 @@ function Help() {
 function Admin() {
   const [data, set] = useState<{
     editable: boolean;
+    canImport: boolean;
+    municipality: { name: string; uf: string | null; region: string | null };
     accounts: Account[];
     events: { event: string; at: string; role: string }[];
     rating: number | null;
@@ -270,13 +272,35 @@ function Admin() {
   useEffect(reload, []);
   return (
     <article>
+      {data && (
+        <>
+          <h2>Município autorizado</h2>
+          <p>
+            {[
+              data.municipality.name,
+              data.municipality.uf,
+              data.municipality.region,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <p>
+            {data.editable ? "Administração municipal" : "Consulta municipal"} ·{" "}
+            {data.canImport
+              ? "Importação habilitada"
+              : "Sem permissão para importar"}
+          </p>
+        </>
+      )}
       {data?.editable && <Accounts accounts={data.accounts} reload={reload} />}
-      {data?.editable && <Import />}
+      {data?.canImport && <Import />}
       <h2>
         Avaliação média ·{" "}
         {data?.rating ? Number(data.rating).toFixed(1) : "Sem avaliações"}
       </h2>
-      <h2>Atividade recente</h2>
+      {data && (data.editable || data.events.length > 0) && (
+        <h2>Atividade recente</h2>
+      )}
       {error}
       {data?.events.map((x, i) => (
         <p key={i}>

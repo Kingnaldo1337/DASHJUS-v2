@@ -6,6 +6,8 @@ export type Account = {
   role: string;
   active: boolean;
   own: boolean;
+  municipal_admin: boolean;
+  import_grant: boolean;
 };
 export function Accounts({
   accounts,
@@ -65,15 +67,37 @@ export function Accounts({
       </form>
       <p>
         Após o cadastro, o administrador local deve emitir um convite de
-        ativação.
+        ativação. Novos gestores começam sem permissão para importar ou
+        administrar contas. Suspender uma conta remove a autorização de
+        importação.
       </p>
       <output>{message}</output>
       {accounts.map((a) => (
-        <p key={a.id}>
-          <b>{a.handle}</b> · {a.role} · {a.active ? "Ativa" : "Suspensa"}{" "}
-          {!a.own && (
+        <p key={a.id} className="account-row">
+          <b id={`account-${a.id}`}>{a.handle}</b> · {a.role} ·{" "}
+          {a.active ? "Ativa" : "Suspensa"}{" "}
+          {a.municipal_admin && " · Administração municipal"}
+          {a.active && a.role === "gestor" && !a.municipal_admin && (
             <button
               className="sub"
+              aria-describedby={`account-${a.id}`}
+              onClick={() => {
+                const action = a.import_grant
+                  ? "Revogar importação"
+                  : "Autorizar importação";
+                if (window.confirm(action + " para " + a.handle + "?"))
+                  change("accounts/" + a.id + "/import", {
+                    allowed: !a.import_grant,
+                  });
+              }}
+            >
+              {a.import_grant ? "Revogar importação" : "Autorizar importação"}
+            </button>
+          )}{" "}
+          {!a.own && !a.municipal_admin && (
+            <button
+              className="sub"
+              aria-describedby={`account-${a.id}`}
               onClick={() => {
                 if (
                   window.confirm(

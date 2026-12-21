@@ -29,3 +29,18 @@ A avaliação institucional e jurídica está pendente. Não há declaração de
 Em modo protegido, cada conta compartilha entre suas sessões janelas independentes de cinco minutos. Parâmetros locais por janela incluem cinco importações, 15 modelos, 20 exportações (CSV e Excel juntos), 30 PDFs, 120 análises, 30 alterações de contas, 30 demais escritas e 300 demais leituras autenticadas. A primeira tentativa inicia a janela. O PostgreSQL registra o consumo separado da operação para contar falhas mesmo após rollback. Uma resposta 429 inclui Retry-After em segundos. A saída permanece disponível. O login mantém seus próprios limites. O seletor demonstrativo não utiliza estas cotas.
 
 Essas cotas não evitam ataques volumétricos, requisições anônimas, inferência por diferenças ou sobrecarga antes do processamento da sessão. Dimensionamento, limites no proxy e retenção dos contadores exigem revisão antes de homologar.
+
+## Permissões locais na revisão 013
+
+| Operação no modo protegido | Paciente | Gestor | Gestor com importação | Administrador municipal |
+|---|---|---|---|---|
+| Acompanhamento individual | Apenas próprio | Municipal | Municipal | Municipal |
+| Indicadores e exportações protegidas | Não | Municipal | Municipal | Municipal |
+| Baixar modelo e importar amostra | Não | Não | Municipal | Municipal |
+| Consultar contas e eventos administrativos | Não | Não | Não | Municipal |
+| Cadastrar e suspender contas comuns | Não | Não | Não | Municipal |
+| Conceder e revogar importação de outro gestor ativo | Não | Não | Não | Municipal |
+
+O município vem da sessão autenticada. A API recusa campos administrativos extras nos comandos de conta. Concessões e revogações geram eventos com o identificador interno do alvo. A importação confirma a autorização no banco sob bloqueio compartilhado da conta antes de gravar o lote. Se uma carga já detém o bloqueio, a revogação aguarda o fim dessa transação. Ela não desfaz lotes aceitos anteriormente.
+
+Essas atribuições cobrem somente a simulação. A possibilidade de consultar processos individuais e responder a relatos como gestor ainda depende de validação institucional de necessidade e finalidade.
