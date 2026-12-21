@@ -1,0 +1,61 @@
+"""Agregações sobre o recorte já autorizado e filtrado."""
+
+from sqlalchemy import text
+
+
+def publishable(rows):
+    """Suprime células pequenas e o menor grupo restante se apenas uma for pequena."""
+    visible = [r for r in rows if r[2] >= 5]
+    if visible and len(rows) - len(visible) == 1:
+        visible.remove(min(visible, key=lambda r: r[2]))
+    return {key: value for key, value, _ in visible}
+
+
+def distributions(conn, where, args):
+    people = "select patient,age,sum(cost) amount" + where + " group by patient,age"
+    bands = conn.execute(
+        text(
+            """
+        with people as ("""
+            + people
+            + """)
+        select case when amount<=1000 then 1 when amount<=10000 then 2
+                    when amount<=100000 then 3 else 4 end as band,
+               sum(amount),count(*),sum(age)
+        from people group by 1 order by 1
+        """
+        ),
+        args,
+    ).all()
+    count = sum(row[2] for row in bands)
+    labels = [
+        "Até R$ 1 mil",
+        "Mais de R$ 1 mil até R$ 10 mil",
+        "Mais de R$ 10 mil até R$ 100 mil",
+        "Mais de R$ 100 mil",
+    ]
+    costs = conn.execute(
+        text(
+            """
+        select demand, percentile_cont(array[0.25,0.5,0.75]) within group (order by cost),
+               count(distinct patient),count(*)"""
+            + where
+            + " group by demand order by demand"
+        ),
+        args,
+    ).all()
+    return {
+        "idade_media": float(sum(row[3] for row in bands) / count) if count else None,
+        "patientCosts": publishable(
+            [
+                (labels[b - 1], {"people": n, "cost": float(amount)}, n)
+                for b, amount, n, _ in bands
+            ]
+        ),
+        "quartiles": publishable(
+            [
+                (label, {"values": values, "people": n, "cases": cases}, n)
+                for label, values, n, cases in costs
+            ]
+        ),
+    }

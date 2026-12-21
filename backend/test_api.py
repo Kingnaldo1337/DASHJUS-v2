@@ -110,7 +110,7 @@ def test_jurisdiction():
 
 
 def test_complementary():
-    from api import publishable
+    from distributions import publishable
 
     assert publishable([("a", 120, 4), ("b", 130, 6), ("c", 100, 7)]) == {"c": 100}
     assert publishable([("a", 2, 2), ("b", 1, 1), ("c", 5, 5)]) == {"c": 5}
@@ -216,3 +216,15 @@ def test_demo_import_denied():
         ).status_code
         == 403
     )
+
+
+def test_cost_distributions():
+    c = login("gestor")
+    d = c.get("/api/metrics").json()
+    assert d["idade_media"] == 33.5
+    assert sum(b["people"] for b in d["patientCosts"].values()) == 30
+    assert sum(b["cost"] for b in d["patientCosts"].values()) == float(d["custo"])
+    assert d["quartiles"]["Exame"]["cases"] == 30
+    filtered = c.get("/api/metrics?demand=Exame").json()
+    assert list(filtered["quartiles"]) == ["Exame"]
+    assert c.get("/api/metrics?min_age=48").json() == {"protected": True}

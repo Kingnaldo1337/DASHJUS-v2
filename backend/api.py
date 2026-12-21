@@ -11,6 +11,7 @@ from sqlalchemy import text
 from access import Credentials, Enrollment, authenticate, locked
 from batches import routes as batch_routes
 from database import engine
+from distributions import distributions, publishable
 from filters import Filters
 from support import routes
 from tracking import guidance, render_summary
@@ -214,14 +215,6 @@ def home(u=Depends(user), c=Depends(db)):
     }
 
 
-def publishable(rows):
-    """Supressão complementar conforme dashboard/views/shared.py do PETSUS."""
-    visible = [r for r in rows if r[2] >= 5]
-    if visible and len(rows) - len(visible) == 1:
-        visible.remove(min(visible, key=lambda r: r[2]))
-    return {key: value for key, value, _ in visible}
-
-
 @app.get("/api/metrics")
 def metrics(
     filters: Annotated[Filters, Query()],
@@ -256,6 +249,7 @@ def metrics(
     if row.pacientes < 5:
         return {"protected": True}
     data = dict(row)
+    data.update(distributions(c, where, args))
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:
         data[key] = 100 * row[field] / row.julgados if row.julgados else None
     for key, expr in [

@@ -3,6 +3,12 @@ import { api, money } from "./client";
 import { Files, Users, Wallet, Clock, Scale } from "lucide-react";
 type Series = Record<string, number>;
 type Stats = {
+  idade_media: number;
+  patientCosts: Record<string, { people: number; cost: number }>;
+  quartiles: Record<
+    string,
+    { values: number[]; people: number; cases: number }
+  >;
   total: number;
   pacientes: number;
   custo: number;
@@ -353,6 +359,89 @@ function Results({ d, page }: { d: Stats; page: string }) {
           <Plot title="Desfecho processual" series={d.results} />
         )}
       </div>
+      {page === "Custos" && (
+        <article>
+          <h2>Custo típico e dispersão</h2>
+          <p>
+            A metade central dos custos estimados fica entre o primeiro e o
+            terceiro quartil.
+          </p>
+          {Object.keys(d.quartiles).length ? (
+            <div className="table-wrap">
+              <table>
+                <caption>Estimativas por tipo de demanda</caption>
+                <thead>
+                  <tr>
+                    {[
+                      "Demanda",
+                      "Processos",
+                      "Pacientes",
+                      "1º quartil",
+                      "Mediana",
+                      "3º quartil",
+                    ].map((x) => (
+                      <th scope="col" key={x}>
+                        {x}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(d.quartiles).map(([label, x]) => (
+                    <tr key={label}>
+                      <th scope="row">{label}</th>
+                      <td>{x.cases}</td>
+                      <td>{x.people}</td>
+                      <td>{money(x.values[0])}</td>
+                      <td>{money(x.values[1])}</td>
+                      <td>{money(x.values[2])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>Sem grupos publicáveis</p>
+          )}
+        </article>
+      )}
+      {page === "Pacientes" && (
+        <article>
+          <h2>Custo acumulado por paciente</h2>
+          <p>
+            Idade média de{" "}
+            {d.idade_media.toLocaleString("pt-BR", {
+              maximumFractionDigits: 1,
+            })}{" "}
+            anos. Cada paciente é contado uma vez, mesmo com vários processos.
+          </p>
+          {Object.keys(d.patientCosts).length ? (
+            <div className="table-wrap">
+              <table>
+                <caption>Faixas de custo no recorte</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Faixa</th>
+                    <th scope="col">Pacientes</th>
+                    <th scope="col">Custo estimado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(d.patientCosts).map(([label, x]) => (
+                    <tr key={label}>
+                      <th scope="row">{label}</th>
+                      <td>{x.people}</td>
+                      <td>{money(x.cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>Sem grupos publicáveis</p>
+          )}
+        </article>
+      )}
       {page === "Visão Geral" && (
         <div className="charts">
           <Plot title="Tipos de demanda" series={d.demands} />

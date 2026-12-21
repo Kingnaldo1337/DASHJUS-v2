@@ -414,3 +414,50 @@ button:disabled {
   color: #41546e;
   cursor: default;
 }
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.8rem 0.65rem;
+  border-bottom: 1px solid #dbe7ef;
+  white-space: nowrap;
+}
+thead {
+  background: #edf6fa;
+}
+th:first-child,
+caption {
+  text-align: left;
+}
+caption {
+  padding-bottom: 0.7rem;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .table-wrap th:first-child {
+    position: sticky;
+    left: 0;
+    background: #edf6fa;
+    white-space: normal;
+    max-width: 9rem;
+  }
+  .table-wrap caption::after {
+    content: " · Deslize para ver mais colunas";
+    display: block;
+    font-weight: 400;
+    font-size: 0.83rem;
+    color: #405777;
+  }
+  .table-wrap caption {
+    position: sticky;
+    left: 0;
+    max-width: 72vw;
+  }
+}

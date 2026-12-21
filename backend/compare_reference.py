@@ -62,7 +62,23 @@ def compare():
                     subset = subset[subset.tipo_demanda == demand]
                 expected = calculate_kpis(subset)
                 actual = client.get("/api/metrics", params={"demand": demand}).json()
-                assert len(expected.keys() & actual.keys()) >= 12
+                assert len(expected.keys() & actual.keys()) >= 13
+                for label, group in subset.groupby("tipo_demanda"):
+                    expected_values = group.custo_estimado.quantile([0.25, 0.5, 0.75])
+                    assert (
+                        actual["quartiles"][label]["values"] == expected_values.tolist()
+                    )
+                totals = subset.groupby("paciente_id").custo_estimado.sum()
+                bands = pd.cut(totals, [-1, 1000, 10000, 100000, float("inf")])
+                groups = [
+                    (len(g), g.sum()) for _, g in totals.groupby(bands, observed=True)
+                ]
+                visible = [x for x in groups if x[0] >= 5]
+                if len(groups) - len(visible) == 1 and visible:
+                    visible.remove(min(visible, key=lambda x: x[0]))
+                assert [
+                    (r["people"], r["cost"]) for r in actual["patientCosts"].values()
+                ] == visible
                 for k in expected.keys() & actual.keys():
                     assert abs(float(actual[k]) - expected[k]) < 1e-6, (city, demand, k)
             client.post("/api/logout")

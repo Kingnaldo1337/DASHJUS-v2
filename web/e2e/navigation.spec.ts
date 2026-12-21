@@ -61,3 +61,31 @@ test("Tutorial por perfil e resposta inteiramente local", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Ouvir resumo")).toHaveCount(3);
 });
+
+test("Quartis e custo acumulado no celular", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/");
+  await page.getByText("Portal do gestor").click();
+  await page.getByRole("button", { name: "Custos", exact: true }).click();
+  await expect(
+    page.getByRole("columnheader", { name: "Mediana" }),
+  ).toBeVisible();
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await expect(page.locator(".barlayer path").first()).toBeVisible();
+  await page.getByRole("table").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/custos390.png" });
+  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  await expect(page.getByText(/Idade média de 33,5/)).toBeVisible();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(
+    page.getByRole("cell", { name: "25", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "5", exact: true }),
+  ).toBeVisible();
+});
