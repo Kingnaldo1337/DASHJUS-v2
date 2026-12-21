@@ -24,3 +24,4 @@ web/e2e
 **/*.xlsx
 **/.pytest_cache
 **/.ruff_cache
+backend/compare_reference.py

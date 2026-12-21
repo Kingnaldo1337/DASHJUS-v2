@@ -1,0 +1,73 @@
+"""Comparação opcional contra checkout de código revisado, sem carregar o Excel."""
+
+import pandas as pd
+from petsus.data.demo import enrich_process_tracking
+from petsus.data.metrics import calculate_kpis
+
+from database import engine
+from test_api import login
+from tracking import REFERENCE, guidance
+
+
+def compare():
+    with engine.connect() as c:
+        raw = pd.read_sql(
+            "select * from claim where id between 1 and 180 order by id", c
+        )
+    assert len(raw) == 180
+    base = raw.rename(
+        columns={
+            "id": "processo_id",
+            "filed": "data_ajuizamento",
+            "days": "tempo_tramitacao_dias",
+            "outcome": "desfecho",
+            "demand": "tipo_demanda",
+            "patient": "paciente_id",
+            "cost": "custo_estimado",
+        }
+    )
+    for k, f in [("urgente", "urgent"), ("liminar", "injunction")]:
+        base[k] = base[f].map({True: "Sim", False: "Não"})
+    base["natureza"] = base.tipo_demanda
+    base["idade"] = base.paciente_id + 18
+    base["municipio"] = 1 + (base.paciente_id - 1) // 30
+    orig = enrich_process_tracking(base, REFERENCE)
+    for i, r in raw.iterrows():
+        x = guidance(r)
+        y = orig.iloc[i]
+        keys = {
+            "deadline": "data_limite_cumprimento",
+            "notice": "data_intimacao",
+            "decision": "data_decisao",
+            "last": "ultima_movimentacao_data",
+            "health_stage": "etapa_saude",
+            "judicial_stage": "etapa_judicial",
+            "effective_days": "tempo_tramitacao_dias",
+        }
+        for k, f in keys.items():
+            v = y[f]
+            if pd.isna(v):
+                v = None
+            elif isinstance(v, pd.Timestamp):
+                v = v.date()
+            assert x[k] == v, (i, k)
+        assert x["late"] == (y.indicador_atraso == "Sim") and x["granted"] == (
+            y.liminar == "Sim"
+        )
+    for city, handle in enumerate(["gestor", "gestor2"], 1):
+        with login(handle) as client:
+            for demand in ["", "Exame", "Medicamento", "Cirurgia"]:
+                subset = orig[orig.municipio == city]
+                if demand:
+                    subset = subset[subset.tipo_demanda == demand]
+                expected = calculate_kpis(subset)
+                actual = client.get("/api/metrics", params={"demand": demand}).json()
+                assert len(expected.keys() & actual.keys()) >= 12
+                for k in expected.keys() & actual.keys():
+                    assert abs(float(actual[k]) - expected[k]) < 1e-6, (city, demand, k)
+            client.post("/api/logout")
+    print("180 processos, nove campos e oito recortes comparados.")
+
+
+if __name__ == "__main__":
+    compare()

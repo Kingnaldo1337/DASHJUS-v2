@@ -137,11 +137,29 @@ def logout(request: Request, response: Response, c=Depends(db)):
     response.delete_cookie("dj", path="/api")
 
 
-scope = " from claim k join person p on p.id=k.patient where p.city=:city and (:role='gestor' or k.patient=:patient)"
+scope = " from claim k join projection pr on pr.claim_id=k.id join person p on p.id=k.patient where p.city=:city and (:role='gestor' or k.patient=:patient)"
 
 
 def params(u):
     return {"city": u.city, "role": u.role, "patient": u.patient or -1}
+
+
+def public_claim(row):
+    info = guidance(row)
+    info.pop("events")
+    return {
+        **dict(row),
+        **info,
+        "days": info["effective_days"],
+        "injunction": info["granted"],
+    }
+
+
+def timeline(row):
+    return [
+        {"at": at, "track": track, "description": desc}
+        for at, track, desc in guidance(row)["events"]
+    ]
 
 
 @app.get("/api/home")
@@ -151,7 +169,7 @@ def home(u=Depends(user), c=Depends(db)):
             text(
                 "select k.id,filed,outcome,health,demand,item,urgent,injunction,days"
                 + scope
-                + " order by filed+days desc,k.id"
+                + " order by last_event desc,k.id"
             ),
             params(u),
         )
@@ -161,7 +179,7 @@ def home(u=Depends(user), c=Depends(db)):
     return {
         "role": u.role,
         "city": u.name,
-        "claims": [{**dict(r), **guidance(r)} for r in rows],
+        "claims": [public_claim(r) for r in rows],
     }
 
 
@@ -192,8 +210,8 @@ def metrics(
     row = (
         c.execute(
             text(
-                """select count(*) total,count(distinct patient) pacientes,sum(cost) custo,avg(cost) ticket,avg(days) tempo,
- count(*) filter(where urgent) urgentes,100.0*avg(injunction::int) liminar,
+                """select count(*) total,count(distinct patient) pacientes,sum(cost) custo,avg(cost) ticket,avg(effective_days) tempo,
+ count(*) filter(where urgent) urgentes,100.0*avg(granted::int) liminar,
  count(*) filter(where outcome in ('Procedente','Parcialmente procedente','Improcedente')) julgados,
  count(*) filter(where outcome='Procedente') integral,count(*) filter(where outcome='Parcialmente procedente') parcial,
  count(*) filter(where outcome='Em andamento') pendentes,count(*) filter(where outcome='Acordo') acordos"""
@@ -252,12 +270,7 @@ def pdf(claim: int, u=Depends(user), c=Depends(db)):
     if not row:
         raise HTTPException(404)
     audit(c, u.id, "Resumo PDF")
-    events = c.execute(
-        text(
-            "select at,track,description from movement where claim_id=:id order by at,id"
-        ),
-        {"id": claim},
-    ).all()
+    events = timeline(row)
     return Response(
         render_summary(row, events),
         media_type="application/pdf",
@@ -315,21 +328,16 @@ def admin(u=Depends(user), c=Depends(db)):
 
 @app.get("/api/history/{claim}")
 def history(claim: int, u=Depends(user), c=Depends(db)):
-    rows = (
+    row = (
         c.execute(
-            text(
-                "select at,track,description from movement where claim_id in (select k.id"
-                + scope
-                + " and k.id=:id) order by at,id"
-            ),
-            dict(**params(u), id=claim),
+            text("select k.*" + scope + " and k.id=:id"), dict(**params(u), id=claim)
         )
         .mappings()
-        .all()
+        .first()
     )
-    if not rows:
+    if not row:
         raise HTTPException(404)
-    return [dict(r) for r in rows]
+    return timeline(row)
 
 
 class NewAccount(BaseModel):

@@ -22,6 +22,10 @@ export type Claim = {
   filed: string;
   outcome: string;
   court: string;
+  judicial_stage: string;
+  health_stage: string;
+  notice: string | null;
+  decision: string | null;
   next: string;
   deadline: string | null;
   late: boolean;

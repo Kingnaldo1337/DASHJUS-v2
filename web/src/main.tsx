@@ -113,16 +113,25 @@ function Follow({ claims }: { claims: Claim[] }) {
       <div className="charts follow">
         <article>
           <Scale /> Justiça<strong>{row.court}</strong>
+          <p>{row.judicial_stage}</p>
           <p>Uma decisão favorável não confirma o atendimento.</p>
         </article>
         <article>
           <HeartPulse /> Saúde<strong>{row.health}</strong>
+          {row.health_stage !== row.health && <p>{row.health_stage}</p>}
           <p>Referência da simulação · 31/12/2025</p>
         </article>
       </div>
       <article className={row.late ? "late" : "next"}>
         <h2>3. O que você precisa fazer agora</h2>
         <strong>{row.next}</strong>
+        <p>
+          Decisão favorável ·{" "}
+          {row.decision?.split("-").reverse().join("/") ?? "Sem registro"}
+          <br />
+          Intimação ·{" "}
+          {row.notice?.split("-").reverse().join("/") ?? "Sem registro"}
+        </p>
         <p>
           Prazo simulado ·{" "}
           {row.deadline?.split("-").reverse().join("/") ??

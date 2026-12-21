@@ -2,6 +2,7 @@ from sqlalchemy import text
 
 from database import engine
 from jurisdiction import jurisdiction
+from tracking import project
 
 
 def seed():
@@ -30,6 +31,7 @@ def seed():
         UNION ALL SELECT id,filed+days,'Saúde',health FROM claim
         ON CONFLICT DO NOTHING""")
         )
+        project(c, c.execute(text("select * from claim")).mappings())
         for row in c.execute(
             text("select id,cost,filed from claim where demand='Medicamento'")
         ):

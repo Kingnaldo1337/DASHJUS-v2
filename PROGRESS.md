@@ -172,3 +172,7 @@ Dockerfile, compose.yaml, compose.ca.yaml, stack e backend/container_app.py serv
 ## Portal do paciente
 
 A versão 2605969 passou nos dois testes Playwright em Docker. Em seguida, backend/tracking.py e web/src passaram a separar a seleção, a Justiça, a Saúde e o próximo passo. O prazo de 15 dias é um cenário sintético simplificado e exige comparação adicional com o enriquecimento do original. O PDF inclui histórico e o aviso de simulação. pdftotext confirmou o processo fictício 121, a situação de atraso e o histórico. 17 testes backend aprovados, build e 2 testes Playwright locais aprovados, incluindo axe no acompanhamento e na visão geral. Revisada a imagem móvel. Falta comparar todas as variantes de tratamento e relatório com o PETSUS.
+
+## Correção do tempo e da liminar
+
+O primeiro comparativo aplicava calculate_kpis diretamente aos campos de entrada. O PETSUS também executa enrich_process_tracking. Esta etapa substitui o prazo fixo e a média de 35 dias anteriores. Migração 005 e backend/tracking.py aplicam duração até a referência para pendências, decisão urgente, intimação e prazos determinísticos de 5, 10, 15 ou 30 dias. Resultado atualizado de Vila Aurora com 90 processos, 30 pacientes, custo de R$ 265.612,50, média de 74,6 dias, 3,33% de liminares e 33,33% de procedência. backend/compare_reference.py confirmou nove campos por processo nos 180 casos e 12 indicadores em cada um de oito recortes na revisão 5b371a7. Ver docs/migracao.md para repetir. Pytest 17 aprovados e build TypeScript aprovado.

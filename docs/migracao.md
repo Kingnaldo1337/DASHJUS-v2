@@ -28,3 +28,14 @@ Prevenção e Base de Dados têm renderizadores fora do menu primário. Preserva
 - Mérito inclui procedente, parcial e improcedente. Taxas integral e parcial separadas. Sem mérito, não se aplica. Liminares sobre total. Tempo até desfecho ou referência, não arquivamento. Decisão favorável não confirma entrega.
 - Validar institucionalmente base legal, controlador, retenção, descarte, direitos dos titulares, resposta a incidentes e operadores externos antes de homologar. Não carregar scripts externos em telas clínicas sem revisão. Não transmitir conteúdo a IA.
 - Comparação visual de referência por código de patient_ui.py e config.toml. Não executar o app legado com a planilha original. Validar fluxos e equivalência visual com substituição sintética em ambiente isolado.
+
+## Repetição do comparativo
+
+Prepare uma pasta externa contendo apenas os módulos Python de petsus/data e petsus/config.py da revisão 5b371a7 e respectivos arquivos de pacote. Revise a origem antes de executar. Não inclua Excel, banco, mídias, configurações privadas ou código não revisado. Com a amostra padrão de ./dev, execute na raiz, ajustando o caminho da pasta externa.
+
+```bash
+.venv/bin/pip install pandas
+DJ_MODE=demo DJ_PASSWORD=$(cat .env.demo) PYTHONPATH=/tmp/djoriginal .venv/bin/python backend/compare_reference.py
+```
+
+A comparação usa a data civil 31/12/2025. Valida os dois municípios, cada um com base completa e recortes de exame, medicamento e cirurgia. As duas camadas comparam o mesmo conjunto de identificadores fictícios. Não se valida competência normativa ou protocolo clínico com este teste.

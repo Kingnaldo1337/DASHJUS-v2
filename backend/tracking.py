@@ -1,59 +1,113 @@
-"""Orientações de acompanhamento para os cenários didáticos."""
+"""Simulação determinística compatível com petsus/data/demo.py em 5b371a7."""
 
 from datetime import date, timedelta
+from zlib import crc32
+
+from stages import (
+    GENERAL_HEALTH_STAGES,
+    JUDICIAL_STAGES,
+    MEDICINE_STAGES,
+    SURGERY_STAGES,
+)
 
 REFERENCE = date(2025, 12, 31)
 
 
 def guidance(row):
-    decision = row["filed"] + timedelta(days=row["days"])
-    court = row["outcome"]
-    if court == "Improcedente":
-        return {
-            "court": court,
-            "health": "Sem ordem de cumprimento",
-            "next": "Converse com seu advogado ou com a Defensoria.",
-            "deadline": None,
-            "late": False,
-        }
-    if court == "Em andamento" and not row["injunction"]:
-        return {
-            "court": "Aguardando decisão",
-            "health": "Atendimento ainda não iniciado",
-            "next": "Acompanhe a decisão da Justiça.",
-            "deadline": None,
-            "late": False,
-        }
-    if court == "Em andamento":
-        court = "Decisão provisória favorável"
-    deadline = decision + timedelta(days=15)
-    scenario = (row["id"] + row["id"] // 60) % 4
-    if scenario == 0 and row["demand"] == "Medicamento":
-        health, action = (
-            "Entrega registrada",
-            "Confirme com a farmácia a próxima retirada.",
-        )
-    elif scenario == 1:
-        health, action = (
-            "Atendimento realizado",
-            "Guarde os comprovantes e siga as orientações da equipe de saúde.",
-        )
-    elif deadline < REFERENCE:
-        health, action = (
-            "Atendimento atrasado",
-            "Procure seu advogado ou a Defensoria sobre o atraso.",
-        )
+    def pick(label, n):
+        return crc32(f"{row['id']}-{label}".encode()) % n
+
+    start = row["filed"]
+    elapsed = (REFERENCE - start).days
+    if elapsed < 0:
+        raise ValueError("Ajuizamento posterior à referência")
+    duration = max(7, row["days"])
+    court = row["outcome"] if duration <= elapsed else "Em andamento"
+    ended = court != "Em andamento"
+    denied = court in ("Improcedente", "Extinto sem julgamento")
+    granted = (
+        row["urgent"] and row["injunction"] and elapsed >= 2 and court != "Improcedente"
+    )
+    judgment = start + timedelta(days=duration) if ended else None
+    decision = (
+        start + timedelta(days=min(5, elapsed))
+        if granted
+        else judgment
+        if not denied
+        else None
+    )
+    notice = decision + timedelta(days=1) if decision and decision < REFERENCE else None
+    deadline = (
+        notice + timedelta(days=[5, 10, 15, 30][pick("prazo", 4)]) if notice else None
+    )
+    closed = ended and elapsed - duration > 90 and not pick("encerrado", 4)
+    order = (
+        (10 if closed else 9)
+        if ended
+        else (7 if notice else 6)
+        if granted
+        else 2 + pick("judicial", 4)
+    )
+    stages = {"Cirurgia": SURGERY_STAGES, "Medicamento": MEDICINE_STAGES}.get(
+        row["demand"], GENERAL_HEALTH_STAGES
+    )
+    step = (
+        min(1 + pick("saude", len(stages)), 1 + (REFERENCE - notice).days)
+        if notice
+        else 0
+    )
+    done = step == len(stages)
+    late = bool(deadline and deadline < REFERENCE and not done)
+    stage = (
+        stages[step - 1]
+        if step
+        else "Sem ordem de cumprimento após julgamento"
+        if denied
+        else "Aguardando intimação"
+        if decision
+        else "Aguardando ordem favorável"
+    )
+    if denied:
+        action = "Converse com seu advogado ou com a Defensoria."
+    elif done and row["demand"] == "Medicamento":
+        action = "Confirme com a farmácia a próxima retirada."
+    elif done:
+        action = "Guarde os comprovantes e siga as orientações da equipe de saúde."
+    elif late:
+        action = "Procure seu advogado ou a Defensoria sobre o atraso."
+    elif not step:
+        action = "Acompanhe a decisão da Justiça."
     else:
-        health, action = (
-            "Atendimento em preparação",
-            "Acompanhe o contato da equipe de saúde.",
-        )
+        action = "Acompanhe o contato da equipe de saúde."
+    events = [(start, "Justiça", "Ajuizamento")]
+    if granted:
+        events.append((decision, "Justiça", "Liminar concedida"))
+    if judgment:
+        events.append((judgment, "Justiça", court))
+    if notice:
+        events.append((notice, "Justiça", "Órgão responsável intimado"))
+    if step:
+        events.append((notice + timedelta(days=step - 1), "Saúde", stage))
+    if closed:
+        events.append((judgment + timedelta(days=90), "Justiça", "Encerramento"))
     return {
-        "court": court,
-        "health": health,
+        "court": court
+        if ended
+        else "Decisão provisória favorável"
+        if granted
+        else "Aguardando decisão",
+        "health": "Atendimento atrasado" if late else stage,
         "next": action,
         "deadline": deadline,
-        "late": health == "Atendimento atrasado",
+        "late": late,
+        "judicial_stage": JUDICIAL_STAGES[order - 1],
+        "health_stage": stage,
+        "notice": notice,
+        "decision": decision,
+        "effective_days": duration if ended else elapsed,
+        "granted": granted,
+        "last": max(x[0] for x in events),
+        "events": sorted(events),
     }
 
 
@@ -111,7 +165,7 @@ def render_summary(row, events):
         ),
         (
             "Histórico",
-            [f"{r.at:%d/%m/%Y}   {r.track}   {r.description}" for r in events],
+            [f"{r['at']:%d/%m/%Y}   {r['track']}   {r['description']}" for r in events],
         ),
     ]
     for title, lines in sections:
@@ -134,3 +188,25 @@ def render_summary(row, events):
         y -= 16
     doc.save()
     return buf.getvalue()
+
+
+def project(c, rows):
+    from sqlalchemy import text
+
+    items = []
+    for row in rows:
+        info = guidance(row)
+        items.append(
+            {
+                "id": row["id"],
+                "days": info["effective_days"],
+                "granted": info["granted"],
+                "last": info["last"],
+            }
+        )
+    if items:
+        c.execute(
+            text("""insert into projection values(:id,:days,:granted,:last)
+  on conflict(claim_id) do update set effective_days=excluded.effective_days,granted=excluded.granted,last_event=excluded.last_event"""),
+            items,
+        )

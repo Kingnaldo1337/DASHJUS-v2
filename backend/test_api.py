@@ -29,6 +29,8 @@ def test_manager():
     d = c.get("/api/metrics").json()
     assert (d["total"], d["pacientes"], d["julgados"]) == (90, 30, 54)
     assert round(d["procedencia"], 2) == 33.33
+    assert float(d["tempo"]) == 74.6
+    assert round(float(d["liminar"]), 3) == 3.333
     assert c.get("/api/metrics?end=2025-01-02").json() == {"protected": True}
     assert c.get("/api/metrics?demand=Exame").json()["total"] == 30
 
@@ -83,6 +85,7 @@ def test_history():
     c = login("paciente")
     assert c.get("/api/history/2").status_code == 404
     assert [x["track"] for x in c.get("/api/history/1").json()] == [
+        "Justiça",
         "Justiça",
         "Justiça",
         "Saúde",
