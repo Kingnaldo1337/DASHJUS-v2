@@ -65,7 +65,7 @@ export function Accounts({
         Após o cadastro, o administrador local deve emitir um convite de
         ativação.
       </p>
-      <p role="status">{message}</p>
+      <output>{message}</output>
       {accounts.map((a) => (
         <p key={a.id}>
           <b>{a.handle}</b> · {a.role} · {a.active ? "Ativa" : "Suspensa"}{" "}

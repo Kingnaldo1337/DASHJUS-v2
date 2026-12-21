@@ -171,7 +171,7 @@ function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
           onChange={(e) => set(e.target.value)}
         />
       </label>
-      <p role="status">{filtered.length} processo(s)</p>
+      <output>{filtered.length} processo(s)</output>
       {filtered.map((x) => (
         <article key={x.id}>
           <h2>
@@ -229,7 +229,7 @@ function Help() {
           {r}
         </button>
       ))}
-      <p role="status">{message}</p>
+      <output>{message}</output>
     </article>
   );
 }
@@ -267,14 +267,14 @@ function Admin() {
 }
 function App() {
   const [locked, mode] = useState(true);
+  const [user, set] = useState<Profile | null>();
+  const [index, select] = useState(0);
+  const [error, fail] = useState("");
   useEffect(() => {
     api("mode")
       .then((r) => mode(r.locked))
       .catch(() => fail("Serviço indisponível"));
   }, []);
-  const [user, set] = useState<Profile | null>();
-  const [index, select] = useState(0);
-  const [error, fail] = useState("");
   function load() {
     api("home")
       .then(set)

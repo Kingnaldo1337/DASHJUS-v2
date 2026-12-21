@@ -61,7 +61,7 @@ export function Import() {
         </label>
         <button disabled={busy}>Importar lote</button>
       </form>
-      <p role="status">{message}</p>
+      <output>{message}</output>
     </section>
   );
 }

@@ -17,12 +17,13 @@ jobs:
       - run: |
           python -m venv .venv
           .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/pip install -r backend/requirements.txt
+          .venv/bin/pip install -r backend/requirements.txt -c backend/requirements.lock
           .venv/bin/ruff check backend
           ./dev test
       - working-directory: web
         run: |
           npm ci
+          npm run lint
           npm run build
           npm test
           npx playwright install --with-deps chromium

@@ -103,15 +103,19 @@ function Plot({
   );
 }
 export function Analytics({ page }: { page: string }) {
-  const [query, set] = useState(
+  const [query, setQuery] = useState(
     page === "Medicamentos" ? "demand=Medicamento" : "",
   );
   const [data, update] = useState<Stats>();
   const [error, fail] = useState("");
-  useEffect(() => {
-    let active = true;
+  function set(next: string) {
+    if (next === query) return;
     update(undefined);
     fail("");
+    setQuery(next);
+  }
+  useEffect(() => {
+    let active = true;
     api("metrics?" + query)
       .then((x) => active && update(x))
       .catch((e) => active && fail(e.message));

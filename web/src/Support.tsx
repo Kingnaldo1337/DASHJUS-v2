@@ -102,7 +102,7 @@ export function Support({ profile }: { profile: Profile }) {
           </label>
           <button>Enviar relato</button>
         </form>
-        <p role="status">{message}</p>
+        <output>{message}</output>
         <h2>Relatos recentes</h2>
         {items.map((x) => (
           <details key={x.id}>
@@ -187,7 +187,7 @@ export function Support({ profile }: { profile: Profile }) {
             <button>Enviar questionário</button>
           </form>
           {score !== undefined && (
-            <p role="status">Escore de usabilidade · {score} de 100 pontos</p>
+            <output>Escore de usabilidade · {score} de 100 pontos</output>
           )}
         </details>
       </article>

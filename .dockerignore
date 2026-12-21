@@ -10,6 +10,7 @@
 !backend/
 !backend/*.py
 !backend/requirements.txt
+!backend/requirements.lock
 !backend/alembic.ini
 !backend/migrations/
 !backend/migrations/**
