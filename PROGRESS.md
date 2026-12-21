@@ -2,7 +2,7 @@
 
 ## Situação inicial
 
-Status: Aguardando implementação.
+Status: análise estática iniciada.
 
 Projeto original:
 https://github.com/Kingnaldo1337/PETSUS
@@ -119,7 +119,7 @@ existentes e melhorando segurança e escalabilidade.
 
 ## Registro de execução
 
-Nenhuma etapa de implementação iniciada.
+Etapa 1 — docs/inventario.md e docs/migracao.md registram a leitura AST dos módulos e testes Python, navegação, regras e riscos. Comparação dinâmica pendente.
 
 ## Testes
 
@@ -135,5 +135,5 @@ Nenhum teste do novo sistema executado.
 
 ## Próxima ação
 
-Analisar integralmente o repositório PETSUS e criar
+Conferir os fluxos com dados sintéticos e ampliar
 o inventário de funcionalidades para orientar a migração.
