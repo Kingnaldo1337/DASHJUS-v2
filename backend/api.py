@@ -11,7 +11,7 @@ from sqlalchemy import text
 from access import Credentials, Enrollment, authenticate, locked
 from batches import routes as batch_routes
 from database import engine
-from distributions import distributions, protect_cards, publishable
+from distributions import chart_series, distributions, protect_cards, publishable
 from exports import HEADERS, encode, protected_rows
 from filters import Filters
 from pharmacy import pharmacy_summary
@@ -333,37 +333,9 @@ def metrics(
     data["pharmacy"] = pharmacy_summary(c, where, args)
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:
         data[key] = 100 * row[field] / row.julgados if row.julgados else None
-    for key, expr in [
-        ("months", "to_char(filed,'YYYY-MM')"),
-        ("results", "outcome"),
-        ("justiceStages", "pr.justice_stage"),
-        ("careStages", "pr.care_stage"),
-        ("monthlyCost", "to_char(filed,'YYYY-MM')"),
-        ("geography", "(select name from city where id=p.city)"),
-        ("courts", "t.jurisdiction"),
-        ("components", "t.component"),
-        ("items", "item"),
-        ("demandCost", "demand"),
-        ("demands", "demand"),
-        ("sex", "coalesce(p.sex,'Não informado')"),
-        ("ages", "(age/10*10)::text"),
-    ]:
-        count = "count(distinct patient)" if key in ("ages", "sex") else "count(*)"
-        clause = where
-        if key in ("monthlyCost", "demandCost"):
-            count = "sum(cost)"
-        if key in ("courts", "components"):
-            clause = where + " and t.claim_id is not null"
-        data[key] = publishable(
-            c.execute(
-                text(
-                    f"select {expr},{count},count(distinct patient)"
-                    + clause
-                    + " group by 1 order by 1"
-                ),
-                args,
-            ).all()
-        )
+    data.update(chart_series(c, where, args))
+    # O escopo já garante um município e o corte de cinco pessoas.
+    data["geography"] = {u.name: row.total}
     from prevention import ACTIONS
 
     # As contagens dos cartões permitem subtrações dentro de cada estrato.

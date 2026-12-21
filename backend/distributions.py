@@ -109,3 +109,53 @@ def protect_cards(conn, where, args, data):
     data.pop("integral")
     data.pop("parcial")
     data["suppressed"] = hidden
+
+
+def chart_series(conn, where, args):
+    """Aplica o escopo uma vez e mantém a supressão independente por dimensão."""
+    sql = (
+        """
+        with cohort as (
+            select patient,cost,to_char(filed,'YYYY-MM') as month,
+                   outcome,pr.justice_stage,pr.care_stage,t.jurisdiction,t.component,
+                   item,demand,coalesce(p.sex,'Não informado') as sex,
+                   (age/10*10)::text as decade
+    """
+        + where
+        + """
+        )
+        select dimension,label,count(*),count(distinct patient),sum(cost)
+        from cohort cross join lateral (values
+            ('months',month), ('results',outcome),
+            ('justiceStages',justice_stage), ('careStages',care_stage),
+            ('courts',jurisdiction), ('components',component),
+            ('items',item), ('demands',demand), ('sex',sex), ('ages',decade)
+        ) as series(dimension,label)
+        where label is not null
+        group by dimension,label order by dimension,label
+    """
+    )
+    groups = {
+        key: []
+        for key in (
+            "months",
+            "results",
+            "justiceStages",
+            "careStages",
+            "courts",
+            "components",
+            "items",
+            "demands",
+            "sex",
+            "ages",
+            "monthlyCost",
+            "demandCost",
+        )
+    }
+    sums = {"months": "monthlyCost", "demands": "demandCost"}
+    for key, label, cases, people, amount in conn.execute(text(sql), args):
+        value = people if key in ("ages", "sex") else cases
+        groups[key].append((label, value, people))
+        if key in sums:
+            groups[sums[key]].append((label, amount, people))
+    return {key: publishable(rows) for key, rows in groups.items()}

@@ -384,3 +384,28 @@ def test_clinical_ranking_is_municipal_and_fixed():
         assert filtered["clinical"] is None
     for handle in ("gestor", "paciente"):
         assert "Condição A" not in login(handle).get("/api/home").text
+
+
+def test_chart_round_trips_and_empty_dimensions():
+    from sqlalchemy import event
+
+    from database import engine
+
+    client = login("gestor")
+    statements = []
+
+    def record(_connection, _cursor, sql, *_args):
+        statements.append(sql)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        data = client.get("/api/metrics").json()
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert len(statements) <= 15
+    assert sum(data["demands"].values()) == data["total"]
+    assert sum(data["demandCost"].values()) == data["custo"]
+    assert sum(data["sex"].values()) == data["pacientes"]
+    exams = client.get("/api/metrics?demand=Exame").json()
+    assert exams["components"] == exams["courts"] == {}
+    assert exams["geography"] == {"Vila Aurora": 30}

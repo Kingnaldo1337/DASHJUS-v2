@@ -280,3 +280,9 @@ web/e2e/navigation.spec.ts confirmou que a jornada de mapa e ranking não fez re
 Passaram Ruff, Oxlint, build TypeScript, quatro Vitest, 12 Playwright com axe em telas selecionadas, uma jornada MFA, 31 testes Python e comparação de oito recortes. Restauração com 12 tabelas idênticas e 180 processos. npm audit e pip-audit no lock sem achados conhecidos. Ensaio de 80 consultas com p95 de 369 ms. É uma medição local isolada, acima dos 289 ms da revisão anterior. Investigar custo das consultas com medições repetidas. Persiste aviso de depreciação do cliente de testes HTTP.
 
 Retomada pela sequência do README. Priorizar revisão de desempenho, limites para operações autenticadas, administração municipal e delegação explícita de permissões. Faltam comparação visual integral com o legado, homologação e validações humanas. Não usar dados reais ou publicar em produção.
+
+## Desempenho do painel
+
+backend/distributions.py consolida as dimensões de gráficos em uma consulta PostgreSQL com LATERAL e reutiliza as contagens por grupo para custos e volumes. backend/api.py usa o município já autorizado e o total protegido. As respostas JSON ordenadas antes e depois coincidiram em 22 combinações locais de município e filtro. A consulta completa caiu de 25 para 13 comandos SQL medidos com before_cursor_execute. backend/test_api.py inclui regressão de número de consultas, totais e dimensões vazias. Passaram 32 testes em PostgreSQL e Ruff.
+
+Três execuções consecutivas de backend/load_check.py com 80 leituras e oito trabalhadores por rodada registraram p95 de 342, 250 e 226 ms antes, 158, 249 e 224 ms após a alteração. A mediana dos p95 passou de 250 para 224 ms neste ambiente sintético. Há variação entre rodadas. Não extrapolar para produção ou grandes coortes.
