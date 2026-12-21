@@ -57,7 +57,7 @@ def user(request: Request, c=Depends(db)):
     row = (
         c.execute(
             text(
-                "select a.*,city.name from account a join city on city.id=a.city join session s on s.actor=a.id where s.token=:t and s.expires>now() and s.secure_mode=:mode"
+                "select a.*,city.name from account a join city on city.id=a.city join session s on s.actor=a.id where a.active and s.token=:t and s.expires>now() and s.secure_mode=:mode"
             ),
             {"t": digest(request), "mode": locked()},
         )
@@ -104,16 +104,18 @@ def enroll(data: Enrollment, request: Request, response: Response, c=Depends(db)
 def check_credentials(data, request, response, c):
     if not locked():
         raise HTTPException(404)
-    status = authenticate(data, request.client.host)
+    status = authenticate(data, request.client.host, c)
     if status != 200:
-        raise HTTPException(status)
+        return Response(status_code=status)
     return create_session(data.handle, request, response, c)
 
 
 def create_session(handle, request, response, c):
     actor = c.execute(
-        text("select id from account where handle=:h"), {"h": handle}
-    ).scalar_one()
+        text("select id from account where active and handle=:h"), {"h": handle}
+    ).scalar()
+    if not actor:
+        raise HTTPException(403)
     c.execute(
         text("delete from session where expires<=now() or token=:t"),
         {"t": digest(request)},
@@ -286,6 +288,18 @@ def admin(u=Depends(user), c=Depends(db)):
     if u.role != "gestor":
         raise HTTPException(403)
     return {
+        "editable": locked(),
+        "accounts": [
+            dict(row)
+            for row in c.execute(
+                text(
+                    "select id,handle,role,active,id=:actor as own from account where city=:city order by id"
+                ),
+                {"actor": u.id, "city": u.city},
+            ).mappings()
+        ]
+        if locked()
+        else [],
         "events": [
             dict(r)
             for r in c.execute(
@@ -321,3 +335,61 @@ def history(claim: int, u=Depends(user), c=Depends(db)):
     if not rows:
         raise HTTPException(404)
     return [dict(r) for r in rows]
+
+
+class NewAccount(BaseModel):
+    handle: str = Field(pattern="^[a-z][a-z0-9]{3,31}$")
+    role: Literal["gestor", "paciente"]
+    patient: int | None = Field(default=None, ge=1, le=60)
+
+
+def require_manager(u=Depends(user)):
+    if not locked() or u.role != "gestor":
+        raise HTTPException(403)
+    return u
+
+
+@app.post("/api/accounts", status_code=201)
+def add_account(data: NewAccount, u=Depends(require_manager), c=Depends(db)):
+    if (data.role == "paciente") != (data.patient is not None):
+        raise HTTPException(422)
+    if (
+        data.patient
+        and not c.execute(
+            text("select id from person where id=:p and city=:city"),
+            {"p": data.patient, "city": u.city},
+        ).first()
+    ):
+        raise HTTPException(404)
+    actor = c.execute(
+        text(
+            "insert into account(handle,role,patient,city) values(:handle,:role,:patient,:city) on conflict do nothing returning id"
+        ),
+        {**data.model_dump(), "city": u.city},
+    ).scalar()
+    if not actor:
+        raise HTTPException(409)
+    audit(c, u.id, f"Cadastro local #{actor}")
+    return {"id": actor}
+
+
+class State(BaseModel):
+    active: bool = Field(strict=True)
+
+
+@app.post("/api/accounts/{actor}")
+def update_account(actor: int, data: State, u=Depends(require_manager), c=Depends(db)):
+    if actor == u.id:
+        raise HTTPException(403)
+    if not c.execute(
+        text(
+            "update account set active=:active where id=:id and city=:city returning id"
+        ),
+        {"active": data.active, "id": actor, "city": u.city},
+    ).first():
+        raise HTTPException(404)
+    if not data.active:
+        c.execute(text("delete from session where actor=:a"), {"a": actor})
+        c.execute(text("delete from invite where actor=:a"), {"a": actor})
+    audit(c, u.id, ("Reativação" if data.active else "Suspensão") + f" #{actor}")
+    return {"ok": True}

@@ -1,3 +1,4 @@
+import { Accounts, type Account } from "./Accounts";
 import { Login } from "./Login";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -167,17 +168,21 @@ function Help() {
 }
 function Admin() {
   const [data, set] = useState<{
+    editable: boolean;
+    accounts: Account[];
     events: { event: string; at: string; role: string }[];
     rating: number | null;
   }>();
   const [error, fail] = useState("");
-  useEffect(() => {
+  function reload() {
     api("admin")
       .then(set)
       .catch((e) => fail(e.message));
-  }, []);
+  }
+  useEffect(reload, []);
   return (
     <article>
+      {data?.editable && <Accounts accounts={data.accounts} reload={reload} />}
       <h2>
         Avaliação média ·{" "}
         {data?.rating ? Number(data.rating).toFixed(1) : "Sem avaliações"}

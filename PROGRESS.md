@@ -161,3 +161,7 @@ backend/imports.py valida a aba base_processos e as colunas obrigatórias, restr
 ## Comparação visual com PETSUS 5b371a7
 
 Executado o renderizador Streamlit original de Visão Geral isolado, com dados sintéticos, em Chromium. Os cartões mostram 90 processos, 30 pessoas, R$ 265,6 mil, 35 dias e 33,3% de procedência. Reproduzidos os três indicadores explicativos (33,3% parciais, 18 pendentes e 18 acordos), cores, ordem e orientação de barras em web/src. Corrigida a supressão complementar de grupo único em backend/api.py com regressão. 15 testes Python, 2 Vitest e 2 Playwright aprovados. O teste de referência abrange o renderizador da visão geral e não toda a navegação do legado.
+
+## Administração local
+
+Migração 004 vincula paciente e município no banco e impede contas duplicadas para o mesmo paciente. backend/api.py e web/src/Accounts.tsx permitem criação, suspensão e reativação no modo protegido, com auditoria e revogação. A exclusão física fica pendente de política de retenção. dev e verify-access criam banco temporário de teste. Pytest 16 aprovados. O primeiro teste protegido de navegador falhou por concorrência com Vite. Substituído por build estático em FastAPI local no banco temporário, com ativação TOTP, cadastro, suspensão e saída aprovados (1 Playwright). CI configurado, sem execução remota confirmada.

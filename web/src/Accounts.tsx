@@ -1,0 +1,91 @@
+import { useState } from "react";
+import { api } from "./client";
+export type Account = {
+  id: number;
+  handle: string;
+  role: string;
+  active: boolean;
+  own: boolean;
+};
+export function Accounts({
+  accounts,
+  reload,
+}: {
+  accounts: Account[];
+  reload: () => void;
+}) {
+  const [role, choose] = useState("paciente");
+  const [message, set] = useState("");
+  function change(path: string, body: object) {
+    api(path, body)
+      .then(() => {
+        set("Alteração registrada.");
+        reload();
+      })
+      .catch(() =>
+        set(
+          "Operação recusada. Confira o identificador, o vínculo e as permissões.",
+        ),
+      );
+  }
+  return (
+    <section>
+      <h2>Contas do município</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          change("accounts", {
+            handle: f.get("handle"),
+            role,
+            patient: role === "paciente" ? Number(f.get("patient")) : null,
+          });
+        }}
+      >
+        <label>
+          Usuário local
+          <input name="handle" required pattern="[a-z][a-z0-9]{3,31}" />
+        </label>
+        <label>
+          Perfil
+          <select value={role} onChange={(e) => choose(e.target.value)}>
+            <option value="paciente">Paciente</option>
+            <option value="gestor">Gestor</option>
+          </select>
+        </label>
+        {role === "paciente" && (
+          <label>
+            Paciente sintético
+            <input type="number" min="1" max="60" name="patient" required />
+          </label>
+        )}
+        <button>Cadastrar</button>
+      </form>
+      <p>
+        Após o cadastro, o administrador local deve emitir um convite de
+        ativação.
+      </p>
+      <p role="status">{message}</p>
+      {accounts.map((a) => (
+        <p key={a.id}>
+          <b>{a.handle}</b> · {a.role} · {a.active ? "Ativa" : "Suspensa"}{" "}
+          {!a.own && (
+            <button
+              className="sub"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    (a.active ? "Suspender " : "Reativar ") + a.handle + "?",
+                  )
+                )
+                  change("accounts/" + a.id, { active: !a.active });
+              }}
+            >
+              {a.active ? "Suspender" : "Reativar"}
+            </button>
+          )}
+        </p>
+      ))}
+    </section>
+  );
+}

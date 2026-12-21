@@ -9,7 +9,7 @@ engine = create_engine(
         password=os.environ["DJ_PASSWORD"],
         host="127.0.0.1",
         port=55433,
-        database="dashjus_demo",
+        database="dashjus_test" if os.getenv("DJ_TEST") == "1" else "dashjus_demo",
     ),
     pool_pre_ping=True,
 )

@@ -32,8 +32,11 @@ npm --prefix web run e2e
 npm --prefix web audit
 .venv/bin/python backend/load_check.py
 ./verify-restore
+./verify-access
 ```
 
 Execute o E2E em modo de demonstração. A restauração cria e remove um banco temporário no mesmo PostgreSQL, exclui conteúdo de sessões e convites e compara os processos. Para parar o banco mantendo o volume, execute `DJ_PASSWORD=$(cat .env.demo) docker compose stop`.
 
 Consulte AGENTS.md, PROGRESS.md e docs/migracao.md antes de contribuir. O diagnóstico .devcheck não faz parte da aplicação.
+
+Execute os testes em série. Tanto `./dev test` quanto `./verify-access` criam um banco temporário dashjus_test e encerram a execução se ele já existir. O segundo comando compila o cliente, inicia o modo protegido na porta local 8011 e exercita ativação MFA e suspensão em Chromium. Para cadastro manual, entre como gestor no modo protegido e use Gestão interna. Apenas contas do próprio município podem ser administradas. Emita o convite com `./dev invite IDENTIFICADOR`.

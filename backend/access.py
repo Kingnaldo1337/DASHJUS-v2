@@ -39,7 +39,8 @@ def issue(handle):
     token = token_urlsafe(32)
     with engine.begin() as c:
         actor = c.execute(
-            text("select id from account where handle=:h for update"), {"h": handle}
+            text("select id from account where active and handle=:h for update"),
+            {"h": handle},
         ).scalar_one()
         c.execute(
             text("""insert into invite values(:a,:token,now()+interval '15 minutes')
@@ -53,86 +54,83 @@ def issue(handle):
     return token
 
 
-def authenticate(data, ip):
-    with engine.begin() as c:
-        c.execute(text("delete from throttle where expires<=now()"))
-        for bucket, limit in [("ip:" + ip, 30), ("account:" + data.handle, 5)]:
-            count = c.execute(
-                text("""insert into throttle values(:b,1,now()+interval '5 minutes')
-    on conflict(bucket) do update set attempts=throttle.attempts+1 returning attempts"""),
-                {"b": bucket},
-            ).scalar_one()
-            if count > limit:
-                return 429
-        row = (
-            c.execute(
-                text(
-                    "select id,password_hash,otp,last_step from account where handle=:h for update"
-                ),
-                {"h": data.handle},
-            )
-            .mappings()
-            .first()
-        )
-        if isinstance(data, Enrollment):
-            if (
-                not row
-                or not c.execute(
-                    text(
-                        "select actor from invite where actor=:a and token=:t and expires>now()"
-                    ),
-                    {
-                        "a": row.id,
-                        "t": sha256(
-                            data.invitation.get_secret_value().encode()
-                        ).hexdigest(),
-                    },
-                ).first()
-            ):
-                return 401
-            secret = data.secret.get_secret_value()
-            if any(x not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567" for x in secret):
-                return 401
-        else:
-            try:
-                hasher.verify(
-                    row.password_hash if row and row.password_hash else dummy,
-                    data.password.get_secret_value(),
-                )
-            except VerifyMismatchError:
-                if row:
-                    c.execute(
-                        text(
-                            "insert into audit(actor,event) values(:a,'Acesso negado')"
-                        ),
-                        {"a": row.id},
-                    )
-                return 401
-            if not row or not row.otp:
-                return 401
-            secret = cipher().decrypt(bytes(row.otp)).decode()
-        now = datetime.now(timezone.utc)
-        step = int(now.timestamp()) // 30
-        if not TOTP(secret).verify(data.code.get_secret_value(), for_time=now):
-            return 401
-        if isinstance(data, Enrollment):
-            c.execute(
-                text("update account set password_hash=:p,otp=:s where id=:a"),
-                {
-                    "p": hasher.hash(data.password.get_secret_value()),
-                    "s": cipher().encrypt(secret.encode()),
-                    "a": row.id,
-                },
-            )
-            c.execute(text("delete from invite where actor=:a"), {"a": row.id})
-            c.execute(text("delete from session where actor=:a"), {"a": row.id})
-        elif step <= (row.last_step or 0):
-            return 401
+def authenticate(data, ip, c):
+    c.execute(text("delete from throttle where expires<=now()"))
+    for bucket, limit in [("ip:" + ip, 30), ("account:" + data.handle, 5)]:
+        count = c.execute(
+            text("""insert into throttle values(:b,1,now()+interval '5 minutes')
+on conflict(bucket) do update set attempts=throttle.attempts+1 returning attempts"""),
+            {"b": bucket},
+        ).scalar_one()
+        if count > limit:
+            return 429
+    row = (
         c.execute(
-            text("update account set last_step=:s where id=:a"),
-            {"s": step, "a": row.id},
+            text(
+                "select id,password_hash,otp,last_step from account where active and handle=:h for update"
+            ),
+            {"h": data.handle},
         )
-        return 200
+        .mappings()
+        .first()
+    )
+    if isinstance(data, Enrollment):
+        if (
+            not row
+            or not c.execute(
+                text(
+                    "select actor from invite where actor=:a and token=:t and expires>now()"
+                ),
+                {
+                    "a": row.id,
+                    "t": sha256(
+                        data.invitation.get_secret_value().encode()
+                    ).hexdigest(),
+                },
+            ).first()
+        ):
+            return 401
+        secret = data.secret.get_secret_value()
+        if any(x not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567" for x in secret):
+            return 401
+    else:
+        try:
+            hasher.verify(
+                row.password_hash if row and row.password_hash else dummy,
+                data.password.get_secret_value(),
+            )
+        except VerifyMismatchError:
+            if row:
+                c.execute(
+                    text("insert into audit(actor,event) values(:a,'Acesso negado')"),
+                    {"a": row.id},
+                )
+            return 401
+        if not row or not row.otp:
+            return 401
+        secret = cipher().decrypt(bytes(row.otp)).decode()
+    now = datetime.now(timezone.utc)
+    step = int(now.timestamp()) // 30
+    if not TOTP(secret).verify(data.code.get_secret_value(), for_time=now):
+        return 401
+    if isinstance(data, Enrollment):
+        c.execute(
+            text("update account set password_hash=:p,otp=:s where id=:a"),
+            {
+                "p": hasher.hash(data.password.get_secret_value()),
+                "s": cipher().encrypt(secret.encode()),
+                "a": row.id,
+            },
+        )
+        c.execute(text("delete from invite where actor=:a"), {"a": row.id})
+        c.execute(text("delete from session where actor=:a"), {"a": row.id})
+    elif step <= (row.last_step or 0):
+        return 401
+    c.execute(
+        text("update account set last_step=:s where id=:a"),
+        {"s": step, "a": row.id},
+    )
+    return 200
 
 
 if __name__ == "__main__":

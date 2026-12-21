@@ -112,3 +112,42 @@ def test_complementary():
     assert publishable([("a", 120, 4), ("b", 130, 6), ("c", 100, 7)]) == {"c": 100}
     assert publishable([("a", 2, 2), ("b", 1, 1), ("c", 5, 5)]) == {"c": 5}
     assert publishable([("a", 5, 5), ("b", 5, 5)]) == {"a": 5, "b": 5}
+
+
+def test_management(monkeypatch):
+    from secrets import token_urlsafe
+
+    from pyotp import TOTP, random_base32
+
+    from access import issue
+
+    c = login("gestor")
+    form = {"handle": "testeab", "role": "paciente", "patient": 3}
+    assert c.post("/api/accounts", json=form).status_code == 403
+    monkeypatch.setenv("DJ_MODE", "protected")
+    secret = random_base32()
+    token = issue("gestor")
+    assert c.post(
+        "/api/enroll",
+        json={
+            "handle": "gestor",
+            "password": token_urlsafe(20),
+            "code": TOTP(secret).now(),
+            "secret": secret,
+            "invitation": token,
+        },
+    ).is_success
+    assert c.post("/api/accounts", json={**form, "patient": 31}).status_code == 404
+    res = c.post("/api/accounts", json=form)
+    assert res.status_code == 201
+    assert c.post("/api/accounts", json=form).status_code == 409
+    target = res.json()["id"]
+    own = next(a for a in c.get("/api/admin").json()["accounts"] if a["own"])
+    assert (
+        c.post("/api/accounts/" + str(own["id"]), json={"active": False}).status_code
+        == 403
+    )
+    assert c.post("/api/accounts/" + str(target), json={"active": False}).is_success
+    assert not next(
+        a["active"] for a in c.get("/api/admin").json()["accounts"] if a["id"] == target
+    )

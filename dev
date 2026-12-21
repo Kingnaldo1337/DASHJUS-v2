@@ -9,6 +9,11 @@ export DJ_MODE=${DJ_MODE:-demo}
 if [[ ! -f .env.key ]]; then python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > .env.key; fi
 export DJ_KEY=$(cat .env.key)
 docker compose up -d --wait
+if [[ ${1:-} == test ]]; then
+  export DJ_TEST=1 DJ_MODE=demo
+  docker compose exec -T db createdb -U postgres dashjus_test
+  trap 'cd ..; docker compose exec -T db dropdb -U postgres dashjus_test' EXIT
+fi
 cd backend
 alembic upgrade head
 python seed.py
