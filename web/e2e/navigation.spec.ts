@@ -20,6 +20,15 @@ test("Menu do gestor e análises por área", async ({ page }) => {
       page.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
     await expect(page.locator(".barlayer path").first()).toBeVisible();
+    if (name === "Medicamentos") {
+      await expect(page.getByText("50%", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Estimativa por administração"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Dispensação administrativa", { exact: true }),
+      ).toBeVisible();
+    }
   }
   for (const name of ["Processos", "Andamento"]) {
     await page.getByRole("button", { name, exact: true }).click();

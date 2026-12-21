@@ -257,6 +257,17 @@ def test_tracking_cards():
     assert d["careStages"]["Ordem recebida"] == 10
 
 
+def test_pharmacy():
+    c = login("gestor")
+    d = c.get("/api/metrics?demand=Medicamento").json()["pharmacy"]
+    assert d["total"] == 30 and d["rename"] == 50
+    assert d["dispensing"] == {"A avaliar": 15, "Estado": 15}
+    assert d["annual"] > d["claimValue"] > 0
+    assert d["maxPrice"] > d["minPrice"] > 0
+    assert c.get("/api/metrics?demand=Exame").json()["pharmacy"] is None
+    assert c.get("/api/metrics?max_age=30").json()["pharmacy"] is None
+
+
 def test_session_committed_before_response():
     import asyncio
     from hashlib import sha256

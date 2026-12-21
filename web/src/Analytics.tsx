@@ -3,6 +3,16 @@ import { api, money } from "./client";
 import { Files, Users, Wallet, Clock, Scale } from "lucide-react";
 type Series = Record<string, number>;
 type Stats = {
+  pharmacy: null | {
+    total: number;
+    annual: number;
+    claimValue: number;
+    minPrice: number;
+    maxPrice: number;
+    rename: number | null;
+    protocol: Series;
+    dispensing: Series;
+  };
   started: number | null;
   late: number | null;
   continuous: number | null;
@@ -255,6 +265,64 @@ function compact(n: number) {
   );
 }
 function Results({ d, page }: { d: Stats; page: string }) {
+  if (page === "Medicamentos") {
+    const med = d.pharmacy;
+    if (!med)
+      return (
+        <article>Sem grupo de medicamentos publicável neste recorte.</article>
+      );
+    return (
+      <>
+        <article>
+          <h2>Assistência farmacêutica</h2>
+          <div className="secondary">
+            <div>
+              Demandas de medicamentos<strong>{med.total}</strong>
+            </div>
+            <div>
+              Incorporados à RENAME
+              <strong>
+                {med.rename === null
+                  ? "Suprimido"
+                  : med.rename.toLocaleString("pt-BR", {
+                      maximumFractionDigits: 1,
+                    }) + "%"}
+              </strong>
+            </div>
+            <div>
+              Valor anual estimado<strong>{money(med.annual)}</strong>
+            </div>
+          </div>
+          <p>
+            A projeção de 12 meses não representa gasto executado. O valor
+            estimado das causas é de {money(med.claimValue)}. Não some essas
+            duas medidas.
+          </p>
+        </article>
+        <div className="charts">
+          <Plot
+            title="Componente da assistência farmacêutica"
+            series={d.components}
+          />
+          <Plot title="Protocolo clínico (PCDT)" series={med.protocol} />
+          <Plot title="Dispensação administrativa" series={med.dispensing} />
+          <Plot title="Competência judicial simulada" series={d.courts} />
+        </div>
+        <article>
+          <h2>Estimativa por administração</h2>
+          <p>
+            De {money(med.minPrice)} a {money(med.maxPrice)}, considerando 12
+            administrações anuais do item sintético. Valores ilustrativos, sem
+            cotação oficial da CMED.
+          </p>
+          <p>
+            O órgão que organiza a dispensação não determina automaticamente a
+            competência judicial.
+          </p>
+        </article>
+      </>
+    );
+  }
   if (page === "Andamento")
     return (
       <>
@@ -401,7 +469,7 @@ function Results({ d, page }: { d: Stats; page: string }) {
           <Plot title="Custo por tipo de demanda (R$)" series={d.demandCost} />
         ) : page === "Demandas" ? (
           <Plot title="Itens demandados" series={d.items} />
-        ) : ["Medicamentos", "Competência"].includes(page) ? (
+        ) : page === "Competência" ? (
           <Plot
             title="Componente da assistência farmacêutica"
             series={d.components}

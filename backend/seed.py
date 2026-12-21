@@ -1,7 +1,7 @@
 from sqlalchemy import text
 
 from database import engine
-from jurisdiction import jurisdiction
+from pharmacy import project_medicines
 from tracking import project
 
 
@@ -32,22 +32,12 @@ def seed():
         ON CONFLICT DO NOTHING""")
         )
         project(c, c.execute(text("select * from claim")).mappings())
-        for row in c.execute(
-            text("select id,cost,filed from claim where demand='Medicamento'")
-        ):
-            component, group = [("CEAF", "1A"), ("Não incorporado", "-")][row.id % 2]
+        project_medicines(
+            c,
             c.execute(
-                text(
-                    "insert into treatment values(:id,:component,:group,:annual,:court) on conflict do nothing"
-                ),
-                {
-                    "id": row.id,
-                    "component": component,
-                    "group": group,
-                    "annual": row.cost,
-                    "court": jurisdiction(component, group, row.cost, row.filed.year),
-                },
-            )
+                text("select * from claim where demand='Medicamento'")
+            ).mappings(),
+        )
 
 
 if __name__ == "__main__":

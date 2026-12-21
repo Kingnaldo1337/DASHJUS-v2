@@ -13,6 +13,7 @@ from batches import routes as batch_routes
 from database import engine
 from distributions import distributions, protect_cards, publishable
 from filters import Filters
+from pharmacy import pharmacy_summary
 from support import routes
 from tracking import guidance, render_summary
 
@@ -262,6 +263,7 @@ def metrics(
         return {"protected": True}
     data = dict(row)
     data.update(distributions(c, where, args))
+    data["pharmacy"] = pharmacy_summary(c, where, args)
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:
         data[key] = 100 * row[field] / row.julgados if row.julgados else None
     for key, expr in [
