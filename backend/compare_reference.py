@@ -79,7 +79,36 @@ def compare():
                 assert [
                     (r["people"], r["cost"]) for r in actual["patientCosts"].values()
                 ] == visible
+                judged = subset[
+                    subset.desfecho.isin(
+                        ["Procedente", "Parcialmente procedente", "Improcedente"]
+                    )
+                ]
+                checks = {
+                    "liminar": (subset, subset.liminar == "Sim"),
+                    "urgentes": (subset, subset.urgente == "Sim"),
+                    "acordos": (subset, subset.desfecho == "Acordo"),
+                    "pendentes": (subset, subset.desfecho == "Em andamento"),
+                    "julgados": (subset, subset.index.isin(judged.index)),
+                    "procedencia": (judged, judged.desfecho == "Procedente"),
+                    "procedencia_parcial": (
+                        judged,
+                        judged.desfecho == "Parcialmente procedente",
+                    ),
+                }
+                hidden = {
+                    k
+                    for k, (base, mask) in checks.items()
+                    if any(
+                        0 < base.loc[m, "paciente_id"].nunique() < 5
+                        for m in (mask, ~mask)
+                    )
+                }
+                assert set(actual["suppressed"]) == hidden
                 for k in expected.keys() & actual.keys():
+                    if k in hidden:
+                        assert actual[k] is None
+                        continue
                     assert abs(float(actual[k]) - expected[k]) < 1e-6, (city, demand, k)
             client.post("/api/logout")
     print("180 processos, nove campos e oito recortes comparados.")

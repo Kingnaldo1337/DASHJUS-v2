@@ -92,6 +92,7 @@ test("Limpa os dados exibidos ao expirar a sessão", async ({ page }) => {
 test("Combina filtros e suprime grupos pequenos", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Portal do gestor").click();
+  await expect(page.getByText(/Taxa de liminares · Suprimido/)).toBeVisible();
   await page.getByText("Filtros avançados").click();
   await page.getByLabel("Acordo", { exact: true }).check();
   await page.getByText("Aplicar filtros").click();

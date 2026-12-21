@@ -11,7 +11,7 @@ from sqlalchemy import text
 from access import Credentials, Enrollment, authenticate, locked
 from batches import routes as batch_routes
 from database import engine
-from distributions import distributions, publishable
+from distributions import distributions, protect_cards, publishable
 from filters import Filters
 from support import routes
 from tracking import guidance, render_summary
@@ -280,6 +280,7 @@ def metrics(
                 args,
             ).all()
         )
+    protect_cards(c, where, args, data)
     return data
 
 

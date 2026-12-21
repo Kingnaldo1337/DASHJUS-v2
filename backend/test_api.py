@@ -30,7 +30,15 @@ def test_manager():
     assert (d["total"], d["pacientes"], d["julgados"]) == (90, 30, 54)
     assert round(d["procedencia"], 2) == 33.33
     assert float(d["tempo"]) == 74.6
-    assert round(float(d["liminar"]), 3) == 3.333
+    from database import engine
+
+    with engine.connect() as conn:
+        raw = conn.exec_driver_sql(
+            "select 100.0*avg(granted::int) from projection join claim k on k.id=claim_id join person p on p.id=k.patient where p.city=1"
+        ).scalar_one()
+        assert round(float(raw), 3) == 3.333
+    assert d["liminar"] is None and "liminar" in d["suppressed"]
+    assert "integral" not in d and "parcial" not in d
     assert c.get("/api/metrics?end=2025-01-02").json() == {"protected": True}
     assert c.get("/api/metrics?demand=Exame").json()["total"] == 30
 
@@ -228,3 +236,14 @@ def test_cost_distributions():
     filtered = c.get("/api/metrics?demand=Exame").json()
     assert list(filtered["quartiles"]) == ["Exame"]
     assert c.get("/api/metrics?min_age=48").json() == {"protected": True}
+
+
+def test_small_complement():
+    c = login("gestor")
+    metrics = c.get("/api/metrics?min_age=19&max_age=24").json()
+    assert metrics["pacientes"] == 6
+    assert metrics["urgentes"] is None
+    assert metrics["procedencia"] is None
+    assert "procedencia" in metrics["suppressed"]
+    empty = c.get("/api/metrics?outcome=Acordo").json()
+    assert empty["procedencia"] is None and "procedencia" not in empty["suppressed"]

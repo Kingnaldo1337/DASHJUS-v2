@@ -16,11 +16,12 @@ type Stats = {
   procedencia_parcial: number | null;
   procedencia: number | null;
   ticket: number;
-  julgados: number;
-  pendentes: number;
-  acordos: number;
-  urgentes: number;
-  liminar: number;
+  suppressed: string[];
+  julgados: number | null;
+  pendentes: number | null;
+  acordos: number | null;
+  urgentes: number | null;
+  liminar: number | null;
   protected?: boolean;
   months: Series;
   items: Series;
@@ -256,9 +257,11 @@ function Results({ d, page }: { d: Stats; page: string }) {
     ["Tempo Médio", Math.round(d.tempo) + " dias", Clock],
     [
       "Taxa de Procedência",
-      d.procedencia == null
-        ? "Não se aplica"
-        : d.procedencia.toFixed(1).replace(".", ",") + "%",
+      d.suppressed.includes("procedencia")
+        ? "Suprimido"
+        : d.procedencia == null
+          ? "Não se aplica"
+          : d.procedencia.toFixed(1).replace(".", ",") + "%",
       Scale,
     ],
   ] as const;
@@ -299,29 +302,42 @@ function Results({ d, page }: { d: Stats; page: string }) {
           <div>
             Parcialmente procedentes
             <strong>
-              {d.procedencia_parcial == null
-                ? "Não se aplica"
-                : d.procedencia_parcial.toLocaleString("pt-BR", {
-                    maximumFractionDigits: 1,
-                  }) + "%"}
+              {d.suppressed.includes("procedencia_parcial")
+                ? "Suprimido"
+                : d.procedencia_parcial == null
+                  ? "Não se aplica"
+                  : d.procedencia_parcial.toLocaleString("pt-BR", {
+                      maximumFractionDigits: 1,
+                    }) + "%"}
             </strong>
           </div>
           <div>
-            Pendentes de julgamento<strong>{d.pendentes}</strong>
+            Pendentes de julgamento<strong>{d.pendentes ?? "Suprimido"}</strong>
           </div>
           <div>
-            Acordos<strong>{d.acordos}</strong>
+            Acordos<strong>{d.acordos ?? "Suprimido"}</strong>
           </div>
         </div>
         <p>
-          Dos {d.julgados} julgados de mérito, apenas os procedentes entram no
-          numerador. Há {d.pendentes} pendentes e {d.acordos} acordos fora do
+          Julgados de mérito · {d.julgados ?? "Suprimido"}. Apenas os
+          procedentes entram no numerador. Pendências e acordos ficam fora do
           cálculo. Uma decisão favorável não confirma a entrega.
         </p>
         <p>
-          Ticket médio de {money(d.ticket)} · {d.urgentes} urgentes ·{" "}
-          {Number(d.liminar).toFixed(1)}% com liminar
+          Ticket médio de {money(d.ticket)} · Pedidos urgentes ·{" "}
+          {d.urgentes ?? "Suprimido"} · Taxa de liminares ·{" "}
+          {d.liminar === null
+            ? "Suprimido"
+            : Number(d.liminar).toLocaleString("pt-BR", {
+                maximumFractionDigits: 1,
+              }) + "%"}
         </p>
+        {d.suppressed.length > 0 && (
+          <p>
+            Indicadores que identificariam grupos de uma a quatro pessoas foram
+            suprimidos.
+          </p>
+        )}
         <small>
           Grupos com menos de cinco pacientes ficam ocultos. Se houver apenas
           um, ocultamos também o menor grupo restante.

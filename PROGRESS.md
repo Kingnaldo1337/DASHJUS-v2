@@ -208,3 +208,7 @@ web/src/Guide.tsx, main.tsx e style.css integram tutorial por página, respostas
 ## Custos e pacientes
 
 backend/distributions.py aplica a supressão complementar aos quartis por demanda e ao custo acumulado por paciente. A idade média usa pessoas distintas. O comparativo de backend/compare_reference.py passou para 13 indicadores comuns, quartis e faixas em oito recortes. A amostra de Vila Aurora tem 30 pacientes, média de 33,5 anos, 25 na faixa acima de mil até dez mil reais e cinco na faixa seguinte. Analytics.tsx e style.css exibem as tabelas. Aprovados 22 testes Python, 4 Vitest, 8 Playwright, Ruff, Oxlint e build. Revisão visual a 390 px motivou manter a primeira coluna visível ao rolar.
+
+## Supressão dos cartões
+
+backend/distributions.py confere tanto os grupos quanto seus complementos com contagem distinta. O contrato da API omite contagens auxiliares e sinaliza quais campos ficam nulos por privacidade. O recorte completo de Vila Aurora mantém o cálculo bruto de 3,33% de liminares em teste interno, mas a API agora suprime a taxa por grupo pequeno. Os testes diferenciam supressão de ausência de julgamento. Aprovados 23 testes Python, comparativo em oito recortes, build, lint, quatro Vitest e oito Playwright.

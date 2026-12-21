@@ -59,3 +59,34 @@ def distributions(conn, where, args):
             ]
         ),
     }
+
+
+MERIT = "outcome in ('Procedente','Parcialmente procedente','Improcedente')"
+CARD_RULES = {
+    "liminar": ("granted", "true"),
+    "urgentes": ("urgent", "true"),
+    "pendentes": ("outcome='Em andamento'", "true"),
+    "acordos": ("outcome='Acordo'", "true"),
+    "julgados": (MERIT, "true"),
+    "procedencia": ("outcome='Procedente'", MERIT),
+    "procedencia_parcial": ("outcome='Parcialmente procedente'", MERIT),
+}
+
+
+def protect_cards(conn, where, args, data):
+    """Ambos os lados de cada indicador devem ser vazios ou ter cinco pessoas."""
+    columns = []
+    for condition, universe in CARD_RULES.values():
+        for prefix in ("", "not "):
+            columns.append(
+                f"count(distinct patient) filter (where {universe} and {prefix}({condition}))"
+            )
+    counts = conn.execute(text("select " + ",".join(columns) + where), args).one()
+    hidden = []
+    for i, key in enumerate(CARD_RULES):
+        if any(0 < n < 5 for n in counts[2 * i : 2 * i + 2]):
+            data[key] = None
+            hidden.append(key)
+    data.pop("integral")
+    data.pop("parcial")
+    data["suppressed"] = hidden
