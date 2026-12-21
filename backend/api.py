@@ -321,6 +321,20 @@ def metrics(
         .mappings()
         .one()
     )
+    # Não publicar variações clínicas entre filtros sobrepostos.
+    data["clinical"] = None
+    if filters == Filters():
+        groups = c.execute(
+            text(
+                "select p.clinical_group,count(distinct patient) as people"
+                + where
+                + " group by 1 order by people desc,1"
+            ),
+            args,
+        ).all()
+        if all(label is not None for label, _ in groups):
+            safe = publishable([(label, n, n) for label, n in groups])
+            data["clinical"] = dict(list(safe.items())[:10])
     data.update(distributions(c, where, args))
     data["pharmacy"] = pharmacy_summary(c, where, args)
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:

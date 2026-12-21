@@ -68,6 +68,9 @@ def compare():
                 actual = client.get("/api/metrics", params={"demand": demand}).json()
                 # dashboard/views/patients.py conta uma pessoa por recorte.
                 people = subset.drop_duplicates("paciente_id").paciente_id
+                assert actual["clinical"] == (
+                    None if demand else {"Condição A": 12, "Condição B": 9}
+                )
                 for field, mask in {
                     "sex": people % 2 == 0,
                     "sus_only": people % 5 < 3,

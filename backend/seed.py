@@ -16,6 +16,12 @@ def seed():
  UPDATE person SET sex=case when id%2=0 then 'Feminino' else 'Masculino' end,
  sus_only=id%5<3, disability=id%5=1, rare=id%7=0, low_income=id%5<2
  WHERE id between 1 and 60 AND sex IS NULL;
+ UPDATE person SET clinical_group=case
+   when id%10<4 then 'Condição A'
+   when id%10<7 then 'Condição B'
+   when id%10<9 then 'Condição C'
+   else 'Condição D' end
+ WHERE id between 1 and 60 AND clinical_group IS NULL;
  INSERT INTO account(handle,city,patient,role) VALUES ('gestor',1,null,'gestor'),('paciente',1,1,'paciente'),('gestor2',2,null,'gestor'),('paciente2',1,2,'paciente') ON CONFLICT DO NOTHING;
  INSERT INTO claim
  SELECT i,1+(i-1)%60,date '2025-01-01'+((i*23+i/7)%300),

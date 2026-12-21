@@ -372,3 +372,15 @@ def test_social_and_territory():
     assert small["sex"] == {}
     assert all(n is None for n in small["social"].values())
     assert manager.get("/api/metrics?max_age=22").json() == {"protected": True}
+
+
+def test_clinical_ranking_is_municipal_and_fixed():
+    c = login("gestor")
+    data = c.get("/api/metrics").json()
+    # D reúne três pessoas. C, com seis, é a supressão complementar.
+    assert list(data["clinical"].items()) == [("Condição A", 12), ("Condição B", 9)]
+    for query in ["max_age=47", "min_age=20", "demand=Exame", "urgent=true"]:
+        filtered = c.get("/api/metrics?" + query).json()
+        assert filtered["clinical"] is None
+    for handle in ("gestor", "paciente"):
+        assert "Condição A" not in login(handle).get("/api/home").text
