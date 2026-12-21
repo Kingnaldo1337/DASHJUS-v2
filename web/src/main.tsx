@@ -164,6 +164,16 @@ function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
   );
   return (
     <>
+      {track && (
+        <>
+          {!search && <Analytics page="Andamento" />}
+          <h2>Consultar um processo</h2>
+          <p>
+            A consulta individual pesquisa os processos autorizados do
+            município. Limpe a busca para voltar aos indicadores.
+          </p>
+        </>
+      )}
       <label>
         Buscar por número, item ou desfecho
         <input
@@ -191,10 +201,19 @@ function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
             </p>
           </div>
           {track && (
-            <p>
-              Liminar registrada · {x.injunction ? "Sim" : "Não"}. Consulte a
-              unidade responsável para confirmar o atendimento.
-            </p>
+            <>
+              <p>
+                Etapa judicial · {x.judicial_stage}. Etapa da saúde ·{" "}
+                {x.health_stage}.
+              </p>
+              <p>
+                Liminar · {x.injunction ? "Sim" : "Não"} · Intimação ·{" "}
+                {x.notice?.split("-").reverse().join("/") ?? "Sem registro"} ·
+                Prazo simulado ·{" "}
+                {x.deadline?.split("-").reverse().join("/") ?? "Sem registro"}
+              </p>
+              <p>{x.next}</p>
+            </>
           )}
           <History id={x.id} />
           <Speak row={x} />

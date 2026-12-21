@@ -63,6 +63,7 @@ def distributions(conn, where, args):
 
 MERIT = "outcome in ('Procedente','Parcialmente procedente','Improcedente')"
 CARD_RULES = {
+    **{k: (k, "true") for k in ("started", "late", "continuous")},
     "liminar": ("granted", "true"),
     "urgentes": ("urgent", "true"),
     "pendentes": ("outcome='Em andamento'", "true"),

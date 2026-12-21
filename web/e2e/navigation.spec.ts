@@ -23,6 +23,13 @@ test("Menu do gestor e análises por área", async ({ page }) => {
   }
   for (const name of ["Processos", "Andamento"]) {
     await page.getByRole("button", { name, exact: true }).click();
+    if (name === "Andamento") {
+      await expect(page.getByText("Andamento no recorte")).toBeVisible();
+      await expect(page.getByText("47", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Cumprimento na rede de saúde" }),
+      ).toBeVisible();
+    }
     await page.getByRole("searchbox").fill("#121");
     await expect(page.locator("article")).toHaveCount(1);
   }

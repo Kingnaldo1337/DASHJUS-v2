@@ -3,6 +3,11 @@ import { api, money } from "./client";
 import { Files, Users, Wallet, Clock, Scale } from "lucide-react";
 type Series = Record<string, number>;
 type Stats = {
+  started: number | null;
+  late: number | null;
+  continuous: number | null;
+  justiceStages: Series;
+  careStages: Series;
   idade_media: number;
   patientCosts: Record<string, { people: number; cost: number }>;
   quartiles: Record<
@@ -250,6 +255,36 @@ function compact(n: number) {
   );
 }
 function Results({ d, page }: { d: Stats; page: string }) {
+  if (page === "Andamento")
+    return (
+      <>
+        <article>
+          <h2>Andamento no recorte</h2>
+          <div className="secondary">
+            <div>
+              Processos acompanhados<strong>{d.total}</strong>
+            </div>
+            <div>
+              Cumprimento iniciado<strong>{d.started ?? "Suprimido"}</strong>
+            </div>
+            <div>
+              Prazo vencido<strong>{d.late ?? "Suprimido"}</strong>
+            </div>
+            <div>
+              Uso contínuo<strong>{d.continuous ?? "Suprimido"}</strong>
+            </div>
+          </div>
+          <p>
+            Referência de 31/12/2025. Uma decisão favorável não confirma o
+            atendimento. Grupos pequenos ficam ocultos.
+          </p>
+        </article>
+        <div className="charts">
+          <Plot title="Etapas judiciais no recorte" series={d.justiceStages} />
+          <Plot title="Cumprimento na rede de saúde" series={d.careStages} />
+        </div>
+      </>
+    );
   const cards = [
     ["Total de Processos", d.total, Files],
     ["Pacientes Ativos", d.pacientes, Users],

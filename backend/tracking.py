@@ -102,6 +102,8 @@ def guidance(row):
         "late": late,
         "judicial_stage": JUDICIAL_STAGES[order - 1],
         "health_stage": stage,
+        "started": bool(step),
+        "continuous": done and row["demand"] == "Medicamento",
         "notice": notice,
         "decision": decision,
         "effective_days": duration if ended else elapsed,
@@ -202,11 +204,20 @@ def project(c, rows):
                 "days": info["effective_days"],
                 "granted": info["granted"],
                 "last": info["last"],
+                "justice": info["judicial_stage"],
+                "care": info["health_stage"],
+                "started": info["started"],
+                "late": info["late"],
+                "continuous": info["continuous"],
             }
         )
     if items:
         c.execute(
-            text("""insert into projection values(:id,:days,:granted,:last)
-  on conflict(claim_id) do update set effective_days=excluded.effective_days,granted=excluded.granted,last_event=excluded.last_event"""),
+            text("""insert into projection
+  (claim_id,effective_days,granted,last_event,justice_stage,care_stage,started,late,continuous)
+  values(:id,:days,:granted,:last,:justice,:care,:started,:late,:continuous)
+  on conflict(claim_id) do update set effective_days=excluded.effective_days,granted=excluded.granted,last_event=excluded.last_event,
+  justice_stage=excluded.justice_stage,care_stage=excluded.care_stage,
+  started=excluded.started,late=excluded.late,continuous=excluded.continuous"""),
             items,
         )

@@ -212,3 +212,7 @@ backend/distributions.py aplica a supressão complementar aos quartis por demand
 ## Supressão dos cartões
 
 backend/distributions.py confere tanto os grupos quanto seus complementos com contagem distinta. O contrato da API omite contagens auxiliares e sinaliza quais campos ficam nulos por privacidade. O recorte completo de Vila Aurora mantém o cálculo bruto de 3,33% de liminares em teste interno, mas a API agora suprime a taxa por grupo pequeno. Os testes diferenciam supressão de ausência de julgamento. Aprovados 23 testes Python, comparativo em oito recortes, build, lint, quatro Vitest e oito Playwright.
+
+## Andamento do gestor
+
+Migração 007 e tracking.py persistem as etapas judiciais e de saúde no recálculo sintético. API e interface exibem gráficos e cartões protegidos. No recorte de Vila Aurora, 54 processos têm cumprimento iniciado e 47 têm prazo vencido. O uso contínuo está suprimido. A consulta individual pesquisa a base municipal autorizada, sem limitar aos filtros analíticos. A comparação dos três indicadores e das distribuições protegidas passou nos oito recortes. Ruff, Oxlint, build, 24 testes Python e oito jornadas Playwright aprovados.

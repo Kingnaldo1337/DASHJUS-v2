@@ -247,3 +247,11 @@ def test_small_complement():
     assert "procedencia" in metrics["suppressed"]
     empty = c.get("/api/metrics?outcome=Acordo").json()
     assert empty["procedencia"] is None and "procedencia" not in empty["suppressed"]
+
+
+def test_tracking_cards():
+    d = login("gestor").get("/api/metrics").json()
+    assert (d["started"], d["late"]) == (54, 47)
+    assert d["continuous"] is None and "continuous" in d["suppressed"]
+    assert d["justiceStages"]["Sentença"] == 58
+    assert d["careStages"]["Ordem recebida"] == 10

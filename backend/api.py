@@ -235,6 +235,8 @@ def metrics(
         c.execute(
             text(
                 """select count(*) total,count(distinct patient) pacientes,sum(cost) custo,avg(cost) ticket,avg(effective_days) tempo,
+ count(*) filter(where started) started,count(*) filter(where late) late,
+ count(*) filter(where continuous) continuous,
  count(*) filter(where urgent) urgentes,100.0*avg(granted::int) liminar,
  count(*) filter(where outcome in ('Procedente','Parcialmente procedente','Improcedente')) julgados,
  count(*) filter(where outcome='Procedente') integral,count(*) filter(where outcome='Parcialmente procedente') parcial,
@@ -255,6 +257,8 @@ def metrics(
     for key, expr in [
         ("months", "to_char(filed,'YYYY-MM')"),
         ("results", "outcome"),
+        ("justiceStages", "pr.justice_stage"),
+        ("careStages", "pr.care_stage"),
         ("monthlyCost", "to_char(filed,'YYYY-MM')"),
         ("geography", "(select name from city where id=p.city)"),
         ("courts", "t.jurisdiction"),

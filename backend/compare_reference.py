@@ -85,6 +85,12 @@ def compare():
                     )
                 ]
                 checks = {
+                    "started": (subset, subset.etapa_saude_ordem > 0),
+                    "late": (subset, subset.indicador_atraso == "Sim"),
+                    "continuous": (
+                        subset,
+                        subset.status_andamento == "Tratamento em cumprimento contínuo",
+                    ),
                     "liminar": (subset, subset.liminar == "Sim"),
                     "urgentes": (subset, subset.urgente == "Sim"),
                     "acordos": (subset, subset.desfecho == "Acordo"),
@@ -105,6 +111,23 @@ def compare():
                     )
                 }
                 assert set(actual["suppressed"]) == hidden
+                for field in ("started", "late", "continuous"):
+                    expected_count = (
+                        None if field in hidden else int(checks[field][1].sum())
+                    )
+                    assert actual[field] == expected_count, (city, demand, field)
+                for column, key in [
+                    ("etapa_judicial", "justiceStages"),
+                    ("etapa_saude", "careStages"),
+                ]:
+                    sizes = subset.groupby(column).paciente_id.nunique()
+                    safe = sizes[sizes >= 5]
+                    if len(sizes) - len(safe) == 1 and not safe.empty:
+                        safe = safe.drop(safe.idxmin())
+                    assert (
+                        actual[key]
+                        == subset.groupby(column).size().loc[safe.index].to_dict()
+                    ), (city, demand, key)
                 for k in expected.keys() & actual.keys():
                     if k in hidden:
                         assert actual[k] is None
