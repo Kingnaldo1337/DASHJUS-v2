@@ -36,7 +36,7 @@ npm --prefix web audit
 ./verify-access
 ```
 
-Execute o E2E em modo de demonstração. A restauração cria e remove um banco temporário no mesmo PostgreSQL, exclui conteúdo de sessões e convites e compara os processos. Para parar o banco mantendo o volume, execute `DJ_PASSWORD=$(cat .env.demo) docker compose stop`.
+Execute o E2E em modo de demonstração. Para parar o banco mantendo o volume, execute `DJ_PASSWORD=$(cat .env.demo) docker compose stop`.
 
 Consulte AGENTS.md, PROGRESS.md e docs/migracao.md antes de contribuir. O diagnóstico .devcheck não faz parte da aplicação.
 
@@ -53,3 +53,9 @@ Use `DJ_MODE=protected ./dev stop` para encerrar o banco protegido. Cada projeto
 ### Importação sintética
 
 Na Gestão interna do modo protegido, baixe o modelo .xlsx e use a aba base_processos. Mantenha os títulos de todas as colunas. Identificadores de processo de 181 a 999999 devem ser inéditos. Use apenas o paciente fictício indicado, o município e a idade correspondentes ao modelo. A referência é 31/12/2025. O limite é 4 MB e 10 mil linhas. A ferramenta valida o lote inteiro antes da gravação em transação. Não há suporte a documentos clínicos, identificadores reais ou fórmulas. Apenas campos necessários ao cenário local são incorporados. A integração institucional permanece pendente.
+
+### Ensaio local de recuperação
+
+Com a demonstração sem escritas concorrentes, execute `./verify-restore`. O script grava uma cópia Fernet em .backups, imprime o caminho e restaura em banco descartável. Repita com `./verify-restore .backups/ARQUIVO.fernet`. A comparação exige a mesma versão dos dados atuais, inclusive auditoria e 180 processos. Sessões, convites e contadores de tentativas devem voltar vazios. O banco ativo permanece intacto. O dump cabe em memória apenas para a pequena amostra local.
+
+Guarde .env.backup separado das cópias ao arquivá-las. A chave e os arquivos permanecem locais e ignorados pelo Git. Não há rotação nem exclusão automática. Este ensaio não cobre perda do host, retenção institucional ou recuperação de produção.

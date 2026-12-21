@@ -228,3 +228,7 @@ Migração 008, pharmacy.py, carga, importador, API e Analytics.tsx separam proj
 ## Exportação protegida
 
 backend/exports.py, api.py e Analytics.tsx permitem ao gestor baixar CSV e Excel com estatísticas municipais filtradas por tipo de demanda. Há supressão complementar, auditoria e tratamento de fórmulas. test_exports.py e navigation.spec.ts cobrem a entrega. Passaram 27 testes Python, Oxlint, build e 9 jornadas Chromium. Faltam dimensões de UF e natureza.
+
+## Recuperação da demonstração
+
+verify-restore e scripts/backup_demo.py geraram cópia cifrada e validaram duas restaurações descartáveis. Doze tabelas idênticas, 180 processos, três tabelas temporárias vazias. Chave e arquivo com modo 600. Uma cópia truncada foi rejeitada antes da criação do banco. Ruff passou. README documenta o ensaio e suas limitações. Pendente custódia externa.
