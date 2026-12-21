@@ -47,3 +47,11 @@ Em PETSUS 5b371a7, dashboard/views/patients.py elimina repetições por paciente
 Os campos de person e city são opcionais. Os cenários são atribuídos pela carga sintética, sem inferência clínica. Um indicador binário fica indisponível quando faltam respostas ou há menos de cinco pessoas de qualquer lado. Isso inclui zero, mais restritivo que _publishable_subset em dashboard/views/shared.py. As categorias do gráfico de sexo seguem a supressão complementar das demais distribuições. A proteção por recorte não elimina o risco de comparação entre consultas.
 
 O comparativo usa as funções originais de enriquecimento e cálculo de indicadores. Para os novos campos verifica expectativas independentes em pandas com a mesma amostra. Não executa os renderizadores Streamlit dessas duas páginas. Ainda faltam mapa sem chamadas externas, condições clínicas e comparação visual lado a lado.
+
+## Geografia e exportação na revisão 012
+
+O mapa utiliza a [malha simplificada do IBGE](https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo%2Bjson&qualidade=minima&intrarregiao=UF). A aplicação desenha os 27 caminhos locais de web/src/ufs.json em projeção equiretangular. Não envia consultas a geocodificadores. A UF destacada situa o município autorizado. Não representa um total estadual. Como os municípios são fictícios, o mapa não atribui coordenadas municipais nem exibe pontos de atendimento.
+
+Para reproduzir a conversão, salve a resposta GeoJSON do link e execute `python scripts/uf_map.py malha.json > /tmp/ufs.json`. Compare com o arquivo versionado antes de atualizar. SHA-256 da entrada utilizada nesta revisão é `07c671aa87aa1ab296c446de6294df9827112782537b996c0a160284907e7c0f`. A fonte remota pode mudar.
+
+Em dashboard/views/base_data.py do PETSUS, a exportação agrupa por município, UF, natureza e demanda. Aqui a UF depende do município autenticado e, no conjunto sintético fechado, a natureza depende do tipo. Medicamento corresponde a Medicamentos, Exame a Exames e Cirurgia a Cirurgia, como em compare_reference.py. As duas colunas foram acrescentadas ao final para preservar os índices anteriores. Caso surja uma relação de vários para vários, persistir a natureza por processo e rever agrupamento e supressão antes de aceitar novos dados.

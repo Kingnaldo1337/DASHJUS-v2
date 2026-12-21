@@ -131,6 +131,12 @@ test("Exporta apenas o recorte publicável", async ({ page }) => {
   await expect(page.getByText("30", { exact: true }).first()).toBeVisible();
   await page.getByText("Base analítica protegida").click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(
+    page.getByRole("cell", { name: "PE", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "Exames", exact: true }),
+  ).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByText("Baixar Excel protegido").click();
   const file = await download;
@@ -196,4 +202,58 @@ test("Território e perfil no celular", async ({ page }) => {
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
+});
+
+test("Mapa local e privacidade das condições clínicas", async ({ page }) => {
+  const external: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith("http") && url.hostname !== "127.0.0.1")
+      external.push(url.hostname);
+  });
+  await page.goto("/");
+  await page.getByText("Portal do gestor").click();
+  await page.getByRole("button", { name: "Geografia", exact: true }).click();
+  const map = page.getByRole("img", {
+    name: "Mapa do Brasil com destaque para PE",
+  });
+  await expect(map.locator("path")).toHaveCount(27);
+  await expect(map.locator('path[fill="#075c70"]')).toHaveAttribute(
+    "data-uf",
+    "PE",
+  );
+  await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+  await page
+    .locator(".uf-map")
+    .evaluate((el) =>
+      el.scrollIntoView({ behavior: "instant", block: "center" }),
+    );
+  await page
+    .locator(".uf-map")
+    .screenshot({ path: "/tmp/uf12.png", animations: "disabled" });
+  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  const panel = page
+    .locator("article")
+    .filter({ hasText: "Condições clínicas mais frequentes" });
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  await expect(panel.getByRole("listitem").first()).toContainText(
+    "12 pacientes",
+  );
+  await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+  await panel.evaluate((el) =>
+    el.scrollIntoView({ behavior: "instant", block: "center" }),
+  );
+  await panel.screenshot({
+    path: "/tmp/clinical12.png",
+    animations: "disabled",
+  });
+  await page
+    .getByRole("combobox", { name: "Demanda", exact: true })
+    .selectOption("Exame");
+  await page.getByText("Aplicar filtros").click();
+  await expect(panel).toContainText("Limpe os filtros");
+  await expect(panel.getByRole("listitem")).toHaveCount(0);
+  await page.getByRole("button", { name: /Limpar/ }).click();
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  expect(external).toEqual([]);
 });

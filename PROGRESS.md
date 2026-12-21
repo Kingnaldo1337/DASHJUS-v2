@@ -270,3 +270,13 @@ test_api.py e compare_reference.py verificaram 12 e nove pessoas nas categorias 
 ## Exportações por UF e natureza
 
 backend/api.py reaproveita a UF e a região do município autenticado. backend/exports.py acrescenta UF e natureza à prévia e aos arquivos protegidos, mantendo os índices das colunas anteriores. A relação entre natureza e demanda só vale para as três opções sintéticas. Ver docs/migracao.md. backend/test_exports.py conferiu CSV de Vila Aurora, Excel filtrado de Vale Azul e rejeições de acesso. 31 testes PostgreSQL e Ruff aprovados.
+
+## Mapa local, ranking e validação da revisão 012
+
+web/src/Analytics.tsx, style.css, ufs.json e scripts/uf_map.py apresentam as 27 UFs com destaque para a UF autorizada, fonte IBGE e texto equivalente. A referência geográfica é estadual para não atribuir localização a municípios inventados. docs/migracao.md registra a origem, a conversão e os limites. O ranking de condições simuladas usa contagens distintas e desaparece ao filtrar. A prévia da exportação inclui UF e natureza.
+
+web/e2e/navigation.spec.ts confirmou que a jornada de mapa e ranking não fez requisições HTTP externas. Uma captura desktop foi recortada antes da montagem dos gráficos. Aguardar Plotly e centralizar a figura corrigiu a captura. Revistas imagens de mapa em desktop e celular e ranking em desktop. O Vite registrou notificações pendentes de ResizeObserver. A alteração do foco das tabelas passou ao próximo quadro de renderização e o aviso não se repetiu na suíte completa.
+
+Passaram Ruff, Oxlint, build TypeScript, quatro Vitest, 12 Playwright com axe em telas selecionadas, uma jornada MFA, 31 testes Python e comparação de oito recortes. Restauração com 12 tabelas idênticas e 180 processos. npm audit e pip-audit no lock sem achados conhecidos. Ensaio de 80 consultas com p95 de 369 ms. É uma medição local isolada, acima dos 289 ms da revisão anterior. Investigar custo das consultas com medições repetidas. Persiste aviso de depreciação do cliente de testes HTTP.
+
+Retomada pela sequência do README. Priorizar revisão de desempenho, limites para operações autenticadas, administração municipal e delegação explícita de permissões. Faltam comparação visual integral com o legado, homologação e validações humanas. Não usar dados reais ou publicar em produção.

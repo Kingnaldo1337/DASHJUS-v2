@@ -1,16 +1,24 @@
 import { useState, useEffect, useRef } from "react";
+import states from "./ufs.json";
 import { api, money } from "./client";
 import { Files, Users, Wallet, Clock, Scale } from "lucide-react";
 // Só inserir na ordem de tabulação quando houver colunas fora da tela.
 function observeOverflow(node: HTMLElement | null) {
   if (!node) return;
+  let frame = 0;
   const observer = new ResizeObserver(() => {
-    if (node.scrollWidth > node.clientWidth) node.tabIndex = 0;
-    else node.removeAttribute("tabindex");
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (node.scrollWidth > node.clientWidth) node.tabIndex = 0;
+      else node.removeAttribute("tabindex");
+    });
   });
   observer.observe(node);
   observer.observe(node.querySelector("table")!);
-  return () => observer.disconnect();
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+  };
 }
 
 type Series = Record<string, number>;
@@ -24,6 +32,7 @@ const profileLabels = {
 type Stats = {
   social: Record<keyof typeof profileLabels, number | null>;
   sex: Series;
+  clinical: Series | null;
   territory: { name: string; uf: string | null; region: string | null };
   export: { headers: string[]; rows: (string | number)[][] };
   pharmacy: null | {
@@ -281,9 +290,9 @@ export function Analytics({ page }: { page: string }) {
               <details>
                 <summary>Base analítica protegida</summary>
                 <p>
-                  Dados agrupados por município e demanda, sem identificadores
-                  pessoais ou de processos. Os arquivos seguem os filtros
-                  aplicados e a supressão de grupos pequenos.
+                  Dados agrupados por município, UF, natureza e tipo de demanda,
+                  sem identificadores pessoais ou de processos. Os arquivos
+                  seguem os filtros aplicados e a supressão de grupos pequenos.
                 </p>
                 {data.export.rows.length ? (
                   <>
@@ -615,6 +624,39 @@ function Results({ d, page }: { d: Stats; page: string }) {
       {page === "Geografia" && (
         <article>
           <h2>Geografia do recorte</h2>
+          {d.territory.uf && Object.hasOwn(states, d.territory.uf) && (
+            <figure className="uf-map">
+              <svg
+                viewBox="0 0 430 410"
+                role="img"
+                aria-label={`Mapa do Brasil com destaque para ${d.territory.uf}`}
+              >
+                {Object.entries(states).map(([uf, path]) => (
+                  <path
+                    key={uf}
+                    data-uf={uf}
+                    d={path}
+                    fillRule="evenodd"
+                    stroke="#ffffff"
+                    strokeWidth="1.4"
+                    fill={uf === d.territory.uf ? "#075c70" : "#c4d7e8"}
+                  />
+                ))}
+              </svg>
+              <figcaption>
+                <strong>
+                  {d.territory.uf} · {d.total} processos no recorte
+                </strong>
+                <p>
+                  O destaque indica a UF do município fictício. Os valores
+                  abrangem apenas o município autorizado.
+                </p>
+                <small>
+                  Fonte cartográfica · IBGE, malha simplificada das UFs
+                </small>
+              </figcaption>
+            </figure>
+          )}
           <p>
             Município autorizado · {d.territory.name} (
             {d.territory.uf ?? "UF não informada"}) ·{" "}
@@ -657,6 +699,37 @@ function Results({ d, page }: { d: Stats; page: string }) {
             O custo por paciente considera as pessoas distintas no recorte, sem
             usar a população municipal.
           </p>
+        </article>
+      )}
+      {page === "Pacientes" && (
+        <article>
+          <h2>Condições clínicas mais frequentes</h2>
+          {d.clinical === null ? (
+            <p>
+              O ranking exige o recorte municipal completo e dados preenchidos.
+              Limpe os filtros para consultar a base municipal.
+            </p>
+          ) : Object.keys(d.clinical).length ? (
+            <>
+              <p>
+                Pacientes distintos por condição simulada. Grupos pequenos e
+                categorias complementares são ocultados por privacidade.
+              </p>
+              <ol className="clinical">
+                {Object.entries(d.clinical).map(([label, n]) => (
+                  <li key={label}>
+                    <span>{label}</span>
+                    <strong>{n} pacientes</strong>
+                    <span aria-hidden="true">
+                      <i style={{ width: `${(100 * n) / d.pacientes}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <p>Sem grupos publicáveis</p>
+          )}
         </article>
       )}
       {page === "Pacientes" && (

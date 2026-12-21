@@ -461,3 +461,37 @@ caption {
     max-width: 72vw;
   }
 }
+.uf-map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: #f4f8fc;
+}
+.uf-map svg {
+  width: 100%;
+  max-width: 21rem;
+}
+.uf-map figcaption {
+  flex: 1 1 15rem;
+}
+.clinical {
+  padding-left: 1.4rem;
+}
+.clinical strong {
+  float: right;
+}
+.clinical span:last-child {
+  display: block;
+  clear: both;
+  margin: 0.45rem 0 1rem;
+  background: #e4edf3;
+}
+.clinical i {
+  display: block;
+  height: 0.8rem;
+  background: #125cc9;
+}
