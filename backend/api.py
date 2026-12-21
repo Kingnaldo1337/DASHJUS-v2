@@ -199,15 +199,26 @@ def metrics(
     for key, expr in [
         ("months", "to_char(filed,'YYYY-MM')"),
         ("results", "outcome"),
+        ("monthlyCost", "to_char(filed,'YYYY-MM')"),
+        ("geography", "(select name from city where id=p.city)"),
+        ("courts", "t.jurisdiction"),
+        ("components", "t.component"),
         ("items", "item"),
         ("ages", "(age/10*10)::text"),
     ]:
         count = "count(distinct patient)" if key == "ages" else "count(*)"
+        clause = where
+        if key == "monthlyCost":
+            count = "sum(cost)"
+        if key in ("courts", "components"):
+            clause = where.replace(
+                " from claim k", " from claim k join treatment t on t.claim_id=k.id"
+            )
         data[key] = dict(
             c.execute(
                 text(
                     f"select {expr},{count}"
-                    + where
+                    + clause
                     + " group by 1 having count(distinct patient)>=5 order by 1"
                 ),
                 args,
@@ -283,3 +294,22 @@ def admin(u=Depends(user), c=Depends(db)):
             params(u),
         ).scalar(),
     }
+
+
+@app.get("/api/history/{claim}")
+def history(claim: int, u=Depends(user), c=Depends(db)):
+    rows = (
+        c.execute(
+            text(
+                "select at,track,description from movement where claim_id in (select k.id"
+                + scope
+                + " and k.id=:id) order by at,id"
+            ),
+            dict(**params(u), id=claim),
+        )
+        .mappings()
+        .all()
+    )
+    if not rows:
+        raise HTTPException(404)
+    return [dict(r) for r in rows]

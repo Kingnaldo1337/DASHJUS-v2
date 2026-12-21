@@ -28,7 +28,9 @@ const manager = [
   "Andamento",
   "Demandas",
   "Medicamentos",
+  "Competência",
   "Custos",
+  "Geografia",
   "Pacientes",
   "Gestão interna",
   "Ajuda e feedback",
@@ -40,7 +42,9 @@ const icons = [
   Clock,
   Activity,
   Pill,
+  Scale,
   Wallet,
+  MapPin,
   Users,
   ShieldCheck,
   MessageCircle,
@@ -53,6 +57,33 @@ function Brand() {
         DASHJUS<small>Judicialização na Saúde</small>
       </div>
     </div>
+  );
+}
+function History({ id }: { id: number }) {
+  const [events, set] =
+    useState<{ at: string; track: string; description: string }[]>();
+  const [error, fail] = useState("");
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open && !events)
+          api("history/" + id)
+            .then(set)
+            .catch((e) => fail(e.message));
+      }}
+    >
+      <summary>Histórico de movimentações</summary>
+      {error || (
+        <ol>
+          {events?.map((x, i) => (
+            <li key={i}>
+              {x.at.split("-").reverse().join("/")} · {x.track} ·{" "}
+              {x.description}
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
   );
 }
 function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
@@ -96,6 +127,7 @@ function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
               unidade responsável para confirmar o atendimento.
             </p>
           )}
+          <History id={x.id} />
           <a href={"/api/pdf/" + x.id}>Baixar resumo em PDF</a>
         </article>
       ))}

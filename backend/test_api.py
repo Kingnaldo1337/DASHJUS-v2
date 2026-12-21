@@ -77,3 +77,30 @@ def test_mfa(monkeypatch):
         == 401
     )
     assert c.post("/api/login", json=args).status_code == 429
+
+
+def test_history():
+    c = login("paciente")
+    assert c.get("/api/history/2").status_code == 404
+    assert [x["track"] for x in c.get("/api/history/1").json()] == [
+        "Justiça",
+        "Justiça",
+        "Saúde",
+    ]
+    d = login("gestor").get("/api/metrics").json()
+    assert d["courts"] == {"Justiça Federal": 15, "Justiça Estadual": 15}
+    assert d["geography"] == {"Vila Aurora": 90}
+    assert sum(d["monthlyCost"].values()) == d["custo"]
+
+
+def test_jurisdiction():
+    from jurisdiction import jurisdiction
+
+    for year, threshold in [(2024, 296520), (2025, 318780), (2026, 340410)]:
+        assert jurisdiction("Não incorporado", "", threshold, year) == "Justiça Federal"
+        assert (
+            jurisdiction("Não incorporado", "", threshold - 1, year)
+            == "Justiça Estadual"
+        )
+    assert jurisdiction("Não incorporado", "", 999999, 2027) == "Não classificada"
+    assert jurisdiction("CEAF", "1A", 1, 2025) == "Justiça Federal"

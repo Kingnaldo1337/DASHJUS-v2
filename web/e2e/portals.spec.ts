@@ -30,12 +30,16 @@ for (const width of [390, 1440]) {
     await page.getByRole("combobox").selectOption("Exame");
     await page.getByText("Aplicar filtros").click();
     await expect(page.getByText("30", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Competência" }).click();
+    await expect(page.getByText("Competência judicial simulada")).toBeVisible();
     await page.getByText("Sair").click();
     await page.getByText("Portal do paciente").click();
     await expect(page.locator("article")).toHaveCount(3);
     await page.screenshot({ path: "/tmp/patient" + width + ".png" });
     await page.getByRole("searchbox").fill("#121");
     await expect(page.locator("article")).toHaveCount(1);
+    await page.getByText("Histórico de movimentações").click();
+    await expect(page.getByText(/Ajuizamento/)).toBeVisible();
     const download = page.waitForEvent("download");
     await page.getByText("Baixar resumo em PDF").click();
     expect((await download).suggestedFilename()).toBe("resumo.pdf");

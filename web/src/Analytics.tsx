@@ -18,6 +18,10 @@ type Stats = {
   months: Series;
   items: Series;
   ages: Series;
+  courts: Series;
+  components: Series;
+  geography: Series;
+  monthlyCost: Series;
   results: Series;
 };
 function Plot({
@@ -183,18 +187,41 @@ function Results({ d, page }: { d: Stats; page: string }) {
           </article>
         ))}
       </div>
+      {page === "Competência" && (
+        <article>
+          Simulação didática de medicamentos. A competência judicial é distinta
+          da responsabilidade pelo fornecimento. Para itens não incorporados, o
+          cenário compara o valor anual a 210 salários mínimos do ano do
+          ajuizamento. Em 2025, o limite era R$ 318.780,00. Requer revisão
+          jurídica.
+        </article>
+      )}
       <div className="charts">
-        <Plot
-          title={
-            page === "Pacientes"
-              ? "Pacientes por década de idade"
-              : "Evolução mensal dos processos"
-          }
-          line={page !== "Pacientes"}
-          series={page === "Pacientes" ? d.ages : d.months}
-        />
+        {page === "Pacientes" ? (
+          <Plot title="Pacientes por década de idade" series={d.ages} />
+        ) : page === "Geografia" ? (
+          <Plot
+            title="Processos por município autorizado"
+            series={d.geography}
+          />
+        ) : page === "Competência" ? (
+          <Plot title="Competência judicial simulada" series={d.courts} />
+        ) : page === "Custos" ? (
+          <Plot
+            title="Custo estimado mensal (R$)"
+            series={d.monthlyCost}
+            line
+          />
+        ) : (
+          <Plot title="Evolução mensal dos processos" series={d.months} line />
+        )}
         {page === "Demandas" ? (
           <Plot title="Itens demandados" series={d.items} />
+        ) : ["Medicamentos", "Competência"].includes(page) ? (
+          <Plot
+            title="Componente da assistência farmacêutica"
+            series={d.components}
+          />
         ) : (
           <Plot title="Desfecho processual" series={d.results} />
         )}

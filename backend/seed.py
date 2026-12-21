@@ -1,6 +1,7 @@
 from sqlalchemy import text
 
 from database import engine
+from jurisdiction import jurisdiction
 
 
 def seed():
@@ -20,6 +21,31 @@ def seed():
  FROM generate_series(1,180) i ON CONFLICT DO NOTHING;
  """)
         )
+
+        c.execute(
+            text("""
+        INSERT INTO movement(claim_id,at,track,description)
+        SELECT id,filed,'Justiça','Ajuizamento' FROM claim
+        UNION ALL SELECT id,filed+days,'Justiça',outcome FROM claim
+        UNION ALL SELECT id,filed+days,'Saúde',health FROM claim
+        ON CONFLICT DO NOTHING""")
+        )
+        for row in c.execute(
+            text("select id,cost,filed from claim where demand='Medicamento'")
+        ):
+            component, group = [("CEAF", "1A"), ("Não incorporado", "-")][row.id % 2]
+            c.execute(
+                text(
+                    "insert into treatment values(:id,:component,:group,:annual,:court) on conflict do nothing"
+                ),
+                {
+                    "id": row.id,
+                    "component": component,
+                    "group": group,
+                    "annual": row.cost,
+                    "court": jurisdiction(component, group, row.cost, row.filed.year),
+                },
+            )
 
 
 if __name__ == "__main__":

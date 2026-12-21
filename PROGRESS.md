@@ -149,3 +149,7 @@ web/src conecta os portais, filtros, gráficos Plotly, busca e download. web/e2e
 ## Acesso e recuperação locais
 
 Migração 002, backend/access.py, web/src/Login.tsx, dev e README.md. Modo protegido com convite administrativo local de uso único, Argon2id, TOTP cifrado, limite de tentativas e revogação. Testes de API verificaram rejeição de sessão demo, convite usado, repetição de código e bloqueio. Pytest 5 aprovados, build e E2E demo 2 aprovados. ./verify-restore restaurou o dump por fluxo em banco descartável e conferiu conteúdo de 180 processos. Ainda faltam ciclo institucional de identidade, TLS, avaliação de ameaças, backup externo e recuperação integral. Não usar em produção.
+
+## Acompanhamento e competência
+
+Migração 003, seed, API, jurisdiction.py e componentes React. Movimentações por processo e trilhas de saúde e justiça, grupos de medicamentos, competência simulada, custos mensais e município. Sete testes backend aprovados, incluindo fronteiras anuais e autorização do histórico. Build, dois testes Vitest e dois Playwright aprovados com histórico e competência. Todos os nomes do menu principal têm destino, ainda com cobertura parcial. Faltam detalhamento clínico, protocolos, prazos e revisão de todos os recortes contra o legado.
