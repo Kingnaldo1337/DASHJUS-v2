@@ -1,0 +1,15 @@
+name: dashjus-demo
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dashjus_demo
+      POSTGRES_PASSWORD: ${DJ_PASSWORD:?execute ./dev}
+    ports: ["127.0.0.1:55433:5432"]
+    volumes: ["demo:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "dashjus_demo"]
+      interval: 2s
+      retries: 20
+volumes:
+  demo:

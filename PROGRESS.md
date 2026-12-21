@@ -32,9 +32,9 @@ existentes e melhorando segurança e escalabilidade.
 ## Etapa 3 — Banco de dados
 
 - [ ] Criar modelo relacional.
-- [ ] Configurar PostgreSQL.
+- [x] Configurar PostgreSQL.
 - [ ] Implementar migrações.
-- [ ] Criar dados sintéticos.
+- [x] Criar dados sintéticos.
 - [ ] Implementar importação do Excel.
 - [ ] Testar persistência e consistência.
 
@@ -123,7 +123,7 @@ Etapa 1 — docs/inventario.md e docs/migracao.md registram a leitura AST dos m�
 
 ## Testes
 
-Nenhum teste do novo sistema executado.
+Infraestrutura — ./dev test aplicou Alembic 001 em PostgreSQL 16 e verificou a carga repetida de 180 processos sintéticos (1 teste aprovado).
 
 ## Decisões técnicas
 

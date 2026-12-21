@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+if [[ ! -f .env.demo ]]; then openssl rand -hex 32 > .env.demo; fi
+export DJ_PASSWORD=$(cat .env.demo)
+source .venv/bin/activate
+docker compose up -d --wait
+cd backend
+alembic upgrade head
+python seed.py
+if [[ ${1:-} == test ]]; then python -m pytest -q; exit; fi
+uvicorn api:app --no-access-log --port 8000 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+cd ../web
+npm run dev
