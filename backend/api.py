@@ -14,6 +14,7 @@ from database import engine
 from distributions import chart_series, distributions, protect_cards, publishable
 from exports import HEADERS, encode, protected_rows
 from filters import Filters
+from limits import reserve
 from pharmacy import pharmacy_summary
 from support import routes
 from tracking import guidance, render_summary
@@ -80,7 +81,14 @@ def audit(c, actor, event):
     )
 
 
-def user(request: Request, c=Depends(db, scope="function")):
+def operation_limit(request: Request):
+    if locked():
+        reserve(request.scope["route"].path, request.method, digest(request))
+
+
+def user(
+    request: Request, _limit=Depends(operation_limit), c=Depends(db, scope="function")
+):
     row = (
         c.execute(
             text(

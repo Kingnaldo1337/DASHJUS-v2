@@ -286,3 +286,9 @@ Retomada pela sequência do README. Priorizar revisão de desempenho, limites pa
 backend/distributions.py consolida as dimensões de gráficos em uma consulta PostgreSQL com LATERAL e reutiliza as contagens por grupo para custos e volumes. backend/api.py usa o município já autorizado e o total protegido. As respostas JSON ordenadas antes e depois coincidiram em 22 combinações locais de município e filtro. A consulta completa caiu de 25 para 13 comandos SQL medidos com before_cursor_execute. backend/test_api.py inclui regressão de número de consultas, totais e dimensões vazias. Passaram 32 testes em PostgreSQL e Ruff.
 
 Três execuções consecutivas de backend/load_check.py com 80 leituras e oito trabalhadores por rodada registraram p95 de 342, 250 e 226 ms antes, 158, 249 e 224 ms após a alteração. A mediana dos p95 passou de 250 para 224 ms neste ambiente sintético. Há variação entre rodadas. Não extrapolar para produção ou grandes coortes.
+
+## Limites de operações protegidas
+
+backend/limits.py e api.py aplicam janelas de cinco minutos por conta e operação com atualização atômica no PostgreSQL e Retry-After. backend/test_limits.py confirmou oito tentativas concorrentes em duas sessões, cinco processadas e três bloqueadas, isolamento entre contas e operações, expiração e saída. A aplicação demonstrativa não consome estas cotas. Ver docs/privacidade.md.
+
+web/src/client.ts, Accounts.tsx e Import.tsx informam o prazo em minutos. client.test.ts cobre arredondamento e valores inválidos. web/e2e/access.spec.ts confirmou duplicidade, limite no sexto envio e saída no build protegido. Aprovados 33 testes Python, oito Vitest, Ruff, Oxlint, build e verify-access.

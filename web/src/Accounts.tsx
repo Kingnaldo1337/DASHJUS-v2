@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "./client";
+import { api, RateLimitError } from "./client";
 export type Account = {
   id: number;
   handle: string;
@@ -22,9 +22,11 @@ export function Accounts({
         set("Alteração registrada.");
         reload();
       })
-      .catch(() =>
+      .catch((error) =>
         set(
-          "Operação recusada. Confira o identificador, o vínculo e as permissões.",
+          error instanceof RateLimitError
+            ? error.message
+            : "Operação recusada. Confira o identificador, o vínculo e as permissões.",
         ),
       );
   }

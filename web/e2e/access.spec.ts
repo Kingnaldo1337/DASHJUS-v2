@@ -45,6 +45,15 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   await expect(page.getByText(/Registros importados: 1/)).toBeVisible();
   await page.getByText("Importar lote").click();
   await expect(page.getByText(/duplicidade/)).toBeVisible();
+  for (let attempt = 3; attempt <= 6; attempt++) {
+    const response = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/imports") && r.request().method() === "POST",
+    );
+    await page.getByText("Importar lote").click();
+    expect((await response).status()).toBe(attempt === 6 ? 429 : 409);
+  }
+  await expect(page.getByText(/Limite atingido/)).toBeVisible();
   await page.getByText("Sair").click();
   await expect(page.getByText("Entrar com verificação")).toBeVisible();
 });

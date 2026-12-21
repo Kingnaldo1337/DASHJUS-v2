@@ -23,3 +23,9 @@ Nesta versão local, os dois municípios e todos os processos são fictícios. N
 | Identidade e recuperação | TI e gestores | Processo de verificação de vínculo, MFA, revogação, segregação de funções e canal de recuperação |
 
 A avaliação institucional e jurídica está pendente. Não há declaração de conformidade integral.
+
+## Limites de operações protegidas
+
+Em modo protegido, cada conta compartilha entre suas sessões janelas independentes de cinco minutos. Parâmetros locais por janela incluem cinco importações, 15 modelos, 20 exportações (CSV e Excel juntos), 30 PDFs, 120 análises, 30 alterações de contas, 30 demais escritas e 300 demais leituras autenticadas. A primeira tentativa inicia a janela. O PostgreSQL registra o consumo separado da operação para contar falhas mesmo após rollback. Uma resposta 429 inclui Retry-After em segundos. A saída permanece disponível. O login mantém seus próprios limites. O seletor demonstrativo não utiliza estas cotas.
+
+Essas cotas não evitam ataques volumétricos, requisições anônimas, inferência por diferenças ou sobrecarga antes do processamento da sessão. Dimensionamento, limites no proxy e retenção dos contadores exigem revisão antes de homologar.

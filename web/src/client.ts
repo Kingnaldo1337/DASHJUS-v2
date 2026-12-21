@@ -5,6 +5,19 @@ export function sessionDeadline(response: Response) {
       new CustomEvent("session-deadline", { detail: Date.parse(deadline) }),
     );
 }
+export class RateLimitError extends Error {
+  constructor(response: Response) {
+    const seconds = Number(response.headers.get("Retry-After"));
+    const minutes =
+      Number.isInteger(seconds) && seconds > 0 && seconds <= 300
+        ? Math.ceil(seconds / 60)
+        : 5;
+    super(
+      `Limite atingido. Aguarde ${minutes} ${minutes === 1 ? "minuto" : "minutos"} e tente novamente.`,
+    );
+  }
+}
+
 export async function api(path: string, body?: object) {
   const r = await fetch(
     "/api/" + path,
@@ -16,7 +29,7 @@ export async function api(path: string, body?: object) {
         }
       : {},
   );
-  if (r.status === 429) throw Error("Aguarde cinco minutos e tente novamente.");
+  if (r.status === 429) throw new RateLimitError(r);
   if (r.status === 401 && ["login", "enroll"].includes(path))
     throw Error("Credenciais ou código inválidos.");
   if (r.status === 401 && path !== "home")

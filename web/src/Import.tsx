@@ -1,4 +1,4 @@
-import { sessionDeadline } from "./client";
+import { sessionDeadline, RateLimitError } from "./client";
 import { useState } from "react";
 export function Import() {
   const [message, set] = useState("");
@@ -33,6 +33,10 @@ export function Import() {
             });
             if (r.status === 401) {
               window.dispatchEvent(new Event("session-ended"));
+              return;
+            }
+            if (r.status === 429) {
+              set(new RateLimitError(r).message);
               return;
             }
             if (!r.ok) {
