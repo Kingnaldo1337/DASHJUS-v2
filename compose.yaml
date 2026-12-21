@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: dashjus_demo
       POSTGRES_PASSWORD: ${DJ_PASSWORD:?execute ./dev}
-    ports: ["127.0.0.1:55433:5432"]
+    ports: ["127.0.0.1:${DJ_DB_PORT:-55433}:5432"]
     volumes: ["demo:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "dashjus_demo"]

@@ -172,3 +172,19 @@ def test_support():
     assert c.post("/api/usability", json={"answers": [5, 1] * 5}).json()["score"] == 100
     assert c.post("/api/usability", json={"answers": [1, 5] * 5}).json()["score"] == 0
     assert c.post("/api/usability", json={"answers": [1]}).status_code == 422
+
+
+def test_security_headers():
+    c = login("paciente")
+    r = c.get("/api/home")
+    assert "expires" in r.json()
+    assert r.headers["cache-control"] == "no-store"
+    assert c.post("/api/feedback", content=b"x" * 8200).status_code == 413
+    assert (
+        c.post(
+            "/api/feedback",
+            json={"rating": 4},
+            headers={"sec-fetch-site": "cross-site"},
+        ).status_code
+        == 403
+    )

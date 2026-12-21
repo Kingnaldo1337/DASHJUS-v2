@@ -18,7 +18,7 @@ Abra http://127.0.0.1:5173 no próprio computador de desenvolvimento. O Vite enc
 
 ### Autenticação local opcional
 
-O comando padrão abre a seleção de perfis fictícios sem senha. Para testar autenticação, pare a aplicação, execute `./dev invite gestor` e depois `DJ_MODE=protected ./dev`. Use o identificador gestor, escolha ativação por convite e transfira o conteúdo de .env.invite-gestor localmente ao formulário. Use apenas senha de teste. Cadastre a chave exibida em um autenticador TOTP. O convite expira em 15 minutos e só funciona uma vez. Remova o arquivo de convite após usar. Repita para paciente ou para recuperar acesso com autorização do administrador local. A recuperação substitui o segundo fator e encerra sessões anteriores. O modo protegido usa a mesma base artificial, rejeita sessões de demonstração e desativa o seletor. Nunca o use para dados reais. As contas com sufixo 2 são reservadas para testes.
+O comando padrão abre a seleção de perfis fictícios sem senha. Para testar autenticação, pare a aplicação, execute `./dev invite gestor` e depois `DJ_MODE=protected ./dev`. Use o identificador gestor, escolha ativação por convite e transfira o conteúdo de .env.invite-gestor localmente ao formulário. Use apenas senha de teste. Cadastre a chave exibida em um autenticador TOTP. O convite expira em 15 minutos e só funciona uma vez. Remova o arquivo de convite após usar. Repita para paciente ou para recuperar acesso com autorização do administrador local. A recuperação substitui o segundo fator e encerra sessões anteriores. O modo protegido usa o projeto Compose dashjus-protected com banco independente na porta 55434 e senha própria em .env.protected. Ele contém a mesma amostra artificial inicial, rejeita sessões de demonstração e desativa o seletor. Nunca o use para dados reais. As contas com sufixo 2 são reservadas para testes.
 
 ### Verificações
 
@@ -46,3 +46,5 @@ Execute os testes em série. Tanto `./dev test` quanto `./verify-access` criam u
 Em Linux com Docker Compose e BuildKit, use `./stack` para compilar o cliente, executar Alembic, inserir a amostra e servir React e FastAPI na porta local 8080. O perfil full reutiliza o banco sintético da execução local. Use apenas um modo por vez. O build utiliza o conjunto de autoridades certificadoras do sistema se disponível, montado somente durante a instalação. A aplicação roda sem privilégios e com sistema de arquivos somente leitura.
 
 Teste o contêiner com `DJ_STACK=1 npm --prefix web run e2e` após instalar as dependências de teste na máquina. Encerre com `./stack stop` (também interrompe o banco local). Este perfil é exclusivo de demonstração. Leia [limites e revisão de privacidade](docs/privacidade.md).
+
+Use `DJ_MODE=protected ./dev stop` para encerrar o banco protegido. Cada projeto Compose tem seu próprio volume. As credenciais e sessões de um modo não dão acesso ao outro. A máquina atual deve permanecer restrita ao desenvolvimento sintético.

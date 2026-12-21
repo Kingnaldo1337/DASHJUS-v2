@@ -27,7 +27,24 @@ async def security(request: Request, call_next):
         or request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
     ):
         return Response(status_code=403)
+    if request.url.path.startswith("/api/") and request.method == "POST":
+        if (
+            request.headers.get("transfer-encoding")
+            or not request.headers.get("content-length", "").isdigit()
+        ):
+            return Response(status_code=411)
+        if int(request.headers["content-length"]) > 8192:
+            return Response(status_code=413)
     response = await call_next(request)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path == "/libras.html":
+        response.headers["Content-Security-Policy"] = (
+            "sandbox allow-scripts; frame-ancestors 'self'; base-uri 'none'"
+        )
+    elif not request.url.path.startswith("/api/"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        )
     response.headers.update(
         {
             "Cache-Control": "no-store",
@@ -59,7 +76,7 @@ def user(request: Request, c=Depends(db)):
     row = (
         c.execute(
             text(
-                "select a.*,city.name from account a join city on city.id=a.city join session s on s.actor=a.id where a.active and s.token=:t and s.expires>now() and s.secure_mode=:mode"
+                "select a.id,a.role,a.city,a.patient,city.name,s.expires from account a join city on city.id=a.city join session s on s.actor=a.id where a.active and s.token=:t and s.expires>now() and s.secure_mode=:mode"
             ),
             {"t": digest(request), "mode": locked()},
         )
@@ -107,6 +124,13 @@ def check_credentials(data, request, response, c):
     if not locked():
         raise HTTPException(404)
     status = authenticate(data, request.client.host, c)
+    if status == 401:
+        c.execute(
+            text(
+                "insert into audit(actor,event) select id,'Falha de verificação' from account where handle=:h"
+            ),
+            {"h": data.handle},
+        )
     if status != 200:
         return Response(status_code=status)
     return create_session(data.handle, request, response, c)
@@ -181,6 +205,7 @@ def home(u=Depends(user), c=Depends(db)):
     )
     return {
         "role": u.role,
+        "expires": u.expires,
         "city": u.name,
         "claims": [public_claim(r) for r in rows],
     }

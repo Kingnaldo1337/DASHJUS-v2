@@ -100,11 +100,6 @@ on conflict(bucket) do update set attempts=throttle.attempts+1 returning attempt
                 data.password.get_secret_value(),
             )
         except VerifyMismatchError:
-            if row:
-                c.execute(
-                    text("insert into audit(actor,event) values(:a,'Acesso negado')"),
-                    {"a": row.id},
-                )
             return 401
         if not row or not row.otp:
             return 401

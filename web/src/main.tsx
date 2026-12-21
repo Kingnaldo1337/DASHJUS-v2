@@ -279,6 +279,29 @@ function App() {
       .catch(() => set(null));
   }
   useEffect(load, []);
+  useEffect(() => {
+    if (!user) return;
+    const expire = () => {
+      set(null);
+      select(0);
+      fail("Sessão encerrada. Entre novamente.");
+    };
+    const check = () => {
+      if (Date.now() >= Date.parse(user.expires)) expire();
+    };
+    const timer = window.setTimeout(
+      expire,
+      Math.max(0, Date.parse(user.expires) - Date.now()),
+    );
+    window.addEventListener("session-ended", expire);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("session-ended", expire);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [user]);
+
   function enter(role: string) {
     api("demo/" + role, {})
       .then(load)

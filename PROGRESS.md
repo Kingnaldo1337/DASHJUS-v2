@@ -180,3 +180,7 @@ O primeiro comparativo aplicava calculate_kpis diretamente aos campos de entrada
 ## Ajuda e feedback
 
 Migração 006, backend/support.py, web/src/Support.tsx e content.ts. Relatos categorizados com verificação de vínculo, resposta municipal e escore opcional de usabilidade sem identificador na tabela de escores. Pytest 18 aprovados, incluindo isolamento de relatos e extremos do escore. As duas jornadas Playwright passaram. O teste de integração com o substituto local de VLibras falhou com srcDoc. Após mover o glossário para web/public/libras.html, o teste isolado de ajuda e envio passou. O iframe aceita apenas scripts, sem dados do usuário. Não foi validada a tradução externa real. Não há autorização para compartilhar registros com serviços externos.
+
+## Separação dos modos e sessões
+
+O modo protegido agora usa outro projeto Compose, volume PostgreSQL, porta 55434 e credencial local. Uma ativação de teste de gestor2 produziu uma conta com hash no protegido e nenhuma correspondente com hash no demonstrativo. Convite consumido e arquivo de teste removido. A API limita corpos e oculta parâmetros SQL de exceções. O cliente limpa a tela ao expirar a sessão. Pytest 19 aprovados, Playwright protegido 1 aprovado, relógio simulado 1 aprovado. A política CSP do build estático precisa ser avaliada na homologação.

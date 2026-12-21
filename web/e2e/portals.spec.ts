@@ -76,3 +76,13 @@ test("Ajuda isolada e relato", async ({ page }) => {
   await page.getByText("Enviar relato").click();
   await expect(page.getByText("Relato recebido.")).toBeVisible();
 });
+
+test("Limpa os dados exibidos ao expirar a sessão",async({page})=>{
+ await page.clock.install()
+ await page.goto('/')
+ await page.getByText('Portal do paciente').click()
+ await expect(page.getByText("2. Veja como está agora")).toBeVisible()
+ await page.clock.fastForward(31*60*1000)
+ await expect(page.getByText("Sessão encerrada. Entre novamente.")).toBeVisible()
+ await expect(page.getByText("2. Veja como está agora")).toHaveCount(0)
+})

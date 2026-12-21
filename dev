@@ -2,12 +2,32 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
-if [[ ! -f .env.demo ]]; then openssl rand -hex 32 > .env.demo; fi
-export DJ_PASSWORD=$(cat .env.demo)
 source .venv/bin/activate
 export DJ_MODE=${DJ_MODE:-demo}
-if [[ ! -f .env.key ]]; then python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > .env.key; fi
-export DJ_KEY=$(cat .env.key)
+unset DJ_CONTAINER DJ_TEST DJ_PROTECTED
+if [[ ${1:-} == invite ]]; then
+  [[ ${2:-} =~ ^[a-z][a-z0-9]{3,31}$ ]] || { echo "Identificador inválido"; exit 2; }
+  export DJ_MODE=protected
+fi
+if [[ ${1:-} == test ]]; then export DJ_MODE=demo; fi
+case "$DJ_MODE" in
+  protected)
+    export COMPOSE_PROJECT_NAME=dashjus-protected DJ_DB_PORT=55434 DJ_PROTECTED=1
+    ;;
+  demo)
+    export COMPOSE_PROJECT_NAME=dashjus-demo DJ_DB_PORT=55433
+    ;;
+  *) echo "Modo inválido"; exit 2 ;;
+esac
+if [[ ! -f .env.$DJ_MODE ]]; then openssl rand -hex 32 > ".env.$DJ_MODE"; fi
+export DJ_PASSWORD=$(cat ".env.$DJ_MODE")
+if [[ $DJ_MODE == protected ]]; then
+  if [[ ! -f .env.key ]]; then python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > .env.key; fi
+  export DJ_KEY=$(cat .env.key)
+else
+  export DJ_KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+fi
+if [[ ${1:-} == stop ]]; then docker compose stop; exit; fi
 docker compose up -d --wait
 if [[ ${1:-} == test ]]; then
   export DJ_TEST=1 DJ_MODE=demo
@@ -23,4 +43,5 @@ uvicorn api:app --no-access-log --port 8000 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 cd ../web
+unset DJ_PASSWORD DJ_KEY
 npm run dev
