@@ -255,3 +255,50 @@ def test_tracking_cards():
     assert d["continuous"] is None and "continuous" in d["suppressed"]
     assert d["justiceStages"]["Sentença"] == 58
     assert d["careStages"]["Ordem recebida"] == 10
+
+
+def test_session_committed_before_response():
+    import asyncio
+    from hashlib import sha256
+    from http.cookies import SimpleCookie
+
+    from sqlalchemy import text
+
+    from database import engine
+
+    async def send(message):
+        if message["type"] == "http.response.start":
+            assert message["status"] == 200
+            cookie = SimpleCookie(dict(message["headers"])[b"set-cookie"].decode())
+            digest = sha256(cookie["dj"].value.encode()).hexdigest()
+            with engine.connect() as conn:
+                assert (
+                    conn.execute(
+                        text("select count(*) from session where token=:token"),
+                        {"token": digest},
+                    ).scalar()
+                    == 1
+                )
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    asyncio.run(
+        app(
+            {
+                "type": "http",
+                "asgi": {"version": "3.0", "spec_version": "2.4"},
+                "path": "/api/demo/gestor",
+                "method": "POST",
+                "scheme": "http",
+                "query_string": b"",
+                "headers": [
+                    (b"host", b"testserver"),
+                    (b"x-dashjus", b"1"),
+                    (b"content-length", b"0"),
+                ],
+            },
+            receive,
+            send,
+        )
+    )

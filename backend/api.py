@@ -76,7 +76,7 @@ def audit(c, actor, event):
     )
 
 
-def user(request: Request, c=Depends(db)):
+def user(request: Request, c=Depends(db, scope="function")):
     row = (
         c.execute(
             text(
@@ -97,7 +97,7 @@ def demo(
     handle: Literal["paciente", "gestor", "paciente2", "gestor2"],
     request: Request,
     response: Response,
-    c=Depends(db),
+    c=Depends(db, scope="function"),
 ):
     if locked():
         raise HTTPException(404)
@@ -115,12 +115,22 @@ def mode():
 
 
 @app.post("/api/login")
-def login(data: Credentials, request: Request, response: Response, c=Depends(db)):
+def login(
+    data: Credentials,
+    request: Request,
+    response: Response,
+    c=Depends(db, scope="function"),
+):
     return check_credentials(data, request, response, c)
 
 
 @app.post("/api/enroll")
-def enroll(data: Enrollment, request: Request, response: Response, c=Depends(db)):
+def enroll(
+    data: Enrollment,
+    request: Request,
+    response: Response,
+    c=Depends(db, scope="function"),
+):
     return check_credentials(data, request, response, c)
 
 
@@ -163,7 +173,7 @@ def create_session(handle, request, response, c):
 
 
 @app.post("/api/logout")
-def logout(request: Request, response: Response, c=Depends(db)):
+def logout(request: Request, response: Response, c=Depends(db, scope="function")):
     c.execute(text("delete from session where token=:t"), {"t": digest(request)})
     response.delete_cookie("dj", path="/api")
 
@@ -194,7 +204,7 @@ def timeline(row):
 
 
 @app.get("/api/home")
-def home(u=Depends(user), c=Depends(db)):
+def home(u=Depends(user), c=Depends(db, scope="function")):
     rows = (
         c.execute(
             text(
@@ -219,7 +229,7 @@ def home(u=Depends(user), c=Depends(db)):
 def metrics(
     filters: Annotated[Filters, Query()],
     u=Depends(user),
-    c=Depends(db),
+    c=Depends(db, scope="function"),
 ):
     if u.role != "gestor":
         raise HTTPException(403)
@@ -289,7 +299,7 @@ def metrics(
 
 
 @app.get("/api/pdf/{claim}")
-def pdf(claim: int, u=Depends(user), c=Depends(db)):
+def pdf(claim: int, u=Depends(user), c=Depends(db, scope="function")):
     row = (
         c.execute(
             text("select k.*" + scope + " and k.id=:id"), dict(**params(u), id=claim)
@@ -313,7 +323,7 @@ class Rating(BaseModel):
 
 
 @app.post("/api/feedback")
-def feedback(data: Rating, u=Depends(user), c=Depends(db)):
+def feedback(data: Rating, u=Depends(user), c=Depends(db, scope="function")):
     c.execute(
         text("insert into feedback(actor,rating) values(:a,:r)"),
         {"a": u.id, "r": data.rating},
@@ -322,7 +332,7 @@ def feedback(data: Rating, u=Depends(user), c=Depends(db)):
 
 
 @app.get("/api/admin")
-def admin(u=Depends(user), c=Depends(db)):
+def admin(u=Depends(user), c=Depends(db, scope="function")):
     if u.role != "gestor":
         raise HTTPException(403)
     return {
@@ -357,7 +367,7 @@ def admin(u=Depends(user), c=Depends(db)):
 
 
 @app.get("/api/history/{claim}")
-def history(claim: int, u=Depends(user), c=Depends(db)):
+def history(claim: int, u=Depends(user), c=Depends(db, scope="function")):
     row = (
         c.execute(
             text("select k.*" + scope + " and k.id=:id"), dict(**params(u), id=claim)
@@ -383,7 +393,9 @@ def require_manager(u=Depends(user)):
 
 
 @app.post("/api/accounts", status_code=201)
-def add_account(data: NewAccount, u=Depends(require_manager), c=Depends(db)):
+def add_account(
+    data: NewAccount, u=Depends(require_manager), c=Depends(db, scope="function")
+):
     if (data.role == "paciente") != (data.patient is not None):
         raise HTTPException(422)
     if (
@@ -411,7 +423,9 @@ class State(BaseModel):
 
 
 @app.post("/api/accounts/{actor}")
-def update_account(actor: int, data: State, u=Depends(require_manager), c=Depends(db)):
+def update_account(
+    actor: int, data: State, u=Depends(require_manager), c=Depends(db, scope="function")
+):
     if actor == u.id:
         raise HTTPException(403)
     if not c.execute(

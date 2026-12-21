@@ -35,7 +35,7 @@ def routes(user, db, audit, scope, params):
     router = APIRouter(prefix="/api")
 
     @router.post("/tickets", status_code=201)
-    def submit(data: Ticket, u=Depends(user), c=Depends(db)):
+    def submit(data: Ticket, u=Depends(user), c=Depends(db, scope="function")):
         if (
             data.claim_id
             and not c.execute(
@@ -54,7 +54,7 @@ def routes(user, db, audit, scope, params):
         return {"id": ticket}
 
     @router.get("/tickets")
-    def tickets(u=Depends(user), c=Depends(db)):
+    def tickets(u=Depends(user), c=Depends(db, scope="function")):
         rows = c.execute(
             text("""select t.id,t.category,t.description,t.claim_id,t.status,t.response,t.updated from ticket t join account a on a.id=t.actor
   where a.city=:city and (t.actor=:actor or :role='gestor') order by updated desc limit 50"""),
@@ -63,7 +63,9 @@ def routes(user, db, audit, scope, params):
         return [dict(x) for x in rows]
 
     @router.post("/tickets/{ticket}")
-    def reply(ticket: int, data: Reply, u=Depends(user), c=Depends(db)):
+    def reply(
+        ticket: int, data: Reply, u=Depends(user), c=Depends(db, scope="function")
+    ):
         if u.role != "gestor":
             raise HTTPException(403)
         result = c.execute(
@@ -77,7 +79,7 @@ def routes(user, db, audit, scope, params):
         return {"ok": True}
 
     @router.post("/usability")
-    def survey(data: Survey, u=Depends(user), c=Depends(db)):
+    def survey(data: Survey, u=Depends(user), c=Depends(db, scope="function")):
         score = data.score()
         c.execute(text("insert into usability(score) values(:score)"), {"score": score})
         return {"score": score}

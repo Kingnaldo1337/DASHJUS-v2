@@ -216,3 +216,7 @@ backend/distributions.py confere tanto os grupos quanto seus complementos com co
 ## Andamento do gestor
 
 Migração 007 e tracking.py persistem as etapas judiciais e de saúde no recálculo sintético. API e interface exibem gráficos e cartões protegidos. No recorte de Vila Aurora, 54 processos têm cumprimento iniciado e 47 têm prazo vencido. O uso contínuo está suprimido. A consulta individual pesquisa a base municipal autorizada, sem limitar aos filtros analíticos. A comparação dos três indicadores e das distribuições protegidas passou nos oito recortes. Ruff, Oxlint, build, 24 testes Python e oito jornadas Playwright aprovados.
+
+## Transações HTTP
+
+O teste móvel voltou à entrada após escolher o gestor. Uma reprodução com a implementação anterior confirmou que uma segunda conexão PostgreSQL não via a sessão no momento de http.response.start. Dependências de transação em api.py, batches.py e support.py agora encerram a transação no fim da função antes de responder. A regressão de test_api.py falhou na implementação anterior e passou na nova. Seis execuções móveis em três trabalhadores passaram.

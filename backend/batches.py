@@ -16,7 +16,7 @@ def routes(manager, db):
     router = APIRouter(prefix="/api/imports")
 
     @router.get("/template")
-    def sample(u=Depends(manager), c=Depends(db)):
+    def sample(u=Depends(manager), c=Depends(db, scope="function")):
         patient = c.execute(
             text("select min(id) from person where city=:city"), {"city": u.city}
         ).scalar_one()
@@ -30,7 +30,9 @@ def routes(manager, db):
 
     @router.post("", status_code=201)
     def ingest(
-        content: bytes = Body(media_type=MIME), u=Depends(manager), c=Depends(db)
+        content: bytes = Body(media_type=MIME),
+        u=Depends(manager),
+        c=Depends(db, scope="function"),
     ):
         try:
             return {"inserted": import_demo(c, content, u.id)}
