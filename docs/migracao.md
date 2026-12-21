@@ -39,3 +39,11 @@ DJ_MODE=demo DJ_PASSWORD=$(cat .env.demo) PYTHONPATH=/tmp/djoriginal .venv/bin/p
 ```
 
 A comparação usa a data civil 31/12/2025. Valida os dois municípios, cada um com base completa e recortes de exame, medicamento e cirurgia. As duas camadas comparam o mesmo conjunto de identificadores fictícios. Não se valida competência normativa ou protocolo clínico com este teste.
+
+## Perfil e território na revisão 011
+
+Em PETSUS 5b371a7, dashboard/views/patients.py elimina repetições por paciente antes do perfil e soma custos por pessoa. dashboard/views/geography.py usa os processos do recorte e divide o custo total pelo número de pessoas distintas para o indicador por paciente. O custo médio da tabela usa processos como denominador. A API v2 mantém um único município por gestor, inclusive nos cálculos regionais. As associações fictícias de Vila Aurora a PE e Vale Azul ao PR servem para testar esse limite.
+
+Os campos de person e city são opcionais. Os cenários são atribuídos pela carga sintética, sem inferência clínica. Um indicador binário fica indisponível quando faltam respostas ou há menos de cinco pessoas de qualquer lado. Isso inclui zero, mais restritivo que _publishable_subset em dashboard/views/shared.py. As categorias do gráfico de sexo seguem a supressão complementar das demais distribuições. A proteção por recorte não elimina o risco de comparação entre consultas.
+
+O comparativo usa as funções originais de enriquecimento e cálculo de indicadores. Para os novos campos verifica expectativas independentes em pandas com a mesma amostra. Não executa os renderizadores Streamlit dessas duas páginas. Ainda faltam mapa sem chamadas externas, condições clínicas e comparação visual lado a lado.

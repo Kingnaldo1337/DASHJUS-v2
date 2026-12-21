@@ -44,7 +44,22 @@ def distributions(conn, where, args):
         ),
         args,
     ).all()
+    profile = conn.execute(
+        text(
+            "select distinct patient,p.sex,p.sus_only,p.disability,p.rare,p.low_income"
+            + where
+        ),
+        args,
+    ).all()
+    social = {}
+    for field in ("sex", "sus_only", "disability", "rare", "low_income"):
+        values = [getattr(person, field) for person in profile]
+        target = "Feminino" if field == "sex" else True
+        n = values.count(target)
+        # Não interpretar dados ausentes como resposta negativa.
+        social[field] = n if None not in values and min(n, count - n) >= 5 else None
     return {
+        "social": social,
         "idade_media": float(sum(row[3] for row in bands) / count) if count else None,
         "patientCosts": publishable(
             [

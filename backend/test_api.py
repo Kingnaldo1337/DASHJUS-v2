@@ -344,3 +344,31 @@ def test_idle_timeout_and_absolute_cap():
     age("idle_until=now()-interval '1 second'")
     for route in ("home", "pdf/1"):
         assert c.get("/api/" + route).status_code == 401
+
+
+def test_social_and_territory():
+    manager = login("gestor")
+    data = manager.get("/api/metrics").json()
+    assert data["territory"] == {
+        "name": "Vila Aurora",
+        "uf": "PE",
+        "region": "Nordeste",
+    }
+    assert login("gestor2").get("/api/metrics").json()["territory"] == {
+        "name": "Vale Azul",
+        "uf": "PR",
+        "region": "Sul",
+    }
+    assert data["sex"] == {"Feminino": 15, "Masculino": 15}
+    assert data["social"] == {
+        "sex": 15,
+        "sus_only": 18,
+        "disability": 6,
+        "rare": None,
+        "low_income": 12,
+    }
+    small = manager.get("/api/metrics?max_age=27").json()
+    assert small["pacientes"] == 9
+    assert small["sex"] == {}
+    assert all(n is None for n in small["social"].values())
+    assert manager.get("/api/metrics?max_age=22").json() == {"protected": True}

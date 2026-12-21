@@ -248,3 +248,9 @@ Na revisão 010 passaram 29 testes Python, quatro Vitest, Ruff, Oxlint, build, d
 ## Retomada
 
 Iniciar com ./dev e repetir a sequência do README. Próximas tarefas de paridade incluem mapear dimensões socioeconômicas e geográficas da referência, criar cenários fictícios, validar os indicadores e a supressão entre filtros. A gestão de municípios, delegação de permissões e homologação institucional continuam pendentes. Manter a demonstração isolada.
+
+## Perfil e território — API 011
+
+Conferido HEAD 5b371a7 do PETSUS e realizada leitura estrutural por AST dos 79 arquivos Python extraídos de aplicação, módulos e testes, sem abrir a planilha. Revisão específica de dashboard/views/patients.py, geography.py e shared.py. O inventário anterior segue válido como referência estática, sem comprovação de paridade integral.
+
+backend/migrations/versions/profile.py, seed.py, distributions.py e api.py adicionam atributos sintéticos, perfil distinto com proteção do complemento, sexo, UF e região do município autorizado. Decisões e divergências em docs/migracao.md. test_api.py verificou dois municípios e recortes de 30, nove e quatro pessoas. Aprovados 30 testes em PostgreSQL (29 antes da alteração), Ruff e compare_reference.py em oito recortes. Persiste aviso de depreciação de httpx. Ensaio de 80 consultas com p95 de 289 ms. verify-restore confirmou 12 tabelas idênticas e 180 processos com sessões, convites e limites vazios. verify-access passou com segundo fator. npm audit e pip-audit no lock sem vulnerabilidades conhecidas.

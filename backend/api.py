@@ -314,6 +314,13 @@ def metrics(
         "headers": HEADERS,
         "rows": protected_rows(c, where, args, u.name),
     }
+    data["territory"] = dict(
+        c.execute(
+            text("select name,uf,region from city where id=:city"), {"city": u.city}
+        )
+        .mappings()
+        .one()
+    )
     data.update(distributions(c, where, args))
     data["pharmacy"] = pharmacy_summary(c, where, args)
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:
@@ -330,9 +337,10 @@ def metrics(
         ("items", "item"),
         ("demandCost", "demand"),
         ("demands", "demand"),
+        ("sex", "coalesce(p.sex,'Não informado')"),
         ("ages", "(age/10*10)::text"),
     ]:
-        count = "count(distinct patient)" if key == "ages" else "count(*)"
+        count = "count(distinct patient)" if key in ("ages", "sex") else "count(*)"
         clause = where
         if key in ("monthlyCost", "demandCost"):
             count = "sum(cost)"

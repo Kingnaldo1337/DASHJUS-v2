@@ -66,6 +66,20 @@ def compare():
                     subset = subset[subset.tipo_demanda == demand]
                 expected = calculate_kpis(subset)
                 actual = client.get("/api/metrics", params={"demand": demand}).json()
+                # dashboard/views/patients.py conta uma pessoa por recorte.
+                people = subset.drop_duplicates("paciente_id").paciente_id
+                for field, mask in {
+                    "sex": people % 2 == 0,
+                    "sus_only": people % 5 < 3,
+                    "low_income": people % 5 < 2,
+                    "rare": people % 7 == 0,
+                    "disability": people % 5 == 1,
+                }.items():
+                    n = int(mask.sum())
+                    visible = min(n, len(people) - n) >= 5
+                    assert actual["social"][field] == (n if visible else None)
+                assert actual["territory"]["uf"] == {1: "PE", 2: "PR"}[city]
+                assert actual["geography"] == {actual["territory"]["name"]: len(subset)}
                 assert len(expected.keys() & actual.keys()) >= 13
                 for label, group in subset.groupby("tipo_demanda"):
                     expected_values = group.custo_estimado.quantile([0.25, 0.5, 0.75])
