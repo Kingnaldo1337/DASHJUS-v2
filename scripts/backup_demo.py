@@ -55,15 +55,17 @@ def inventory(database):
         .decode()
         .splitlines()
     )
-    return {
-        table: query(
-            database,
-            f"""select count(*),sha256(convert_to(
+    # Uma única instrução usa a mesma visão dos dados para todas as tabelas.
+    parts = [
+        f"""select {index} as position, count(*),sha256(convert_to(
         coalesce(string_agg(to_jsonb(t)::text,',' order by to_jsonb(t)::text),''),'UTF8'))
-        from public.{table} t""",
-        )
-        for table in tables
-    }
+        from public.{table} t"""
+        for index, table in enumerate(tables)
+    ]
+    rows = query(database, " union all ".join(parts) + " order by position")
+    return dict(
+        zip(tables, (row.split(b"|", 1)[1] for row in rows.splitlines()), strict=True)
+    )
 
 
 def main():
@@ -179,10 +181,19 @@ def verify(source, dump, count):
             raise SystemExit("Estado temporário presente na cópia")
         expected = inventory(source)
         actual = inventory(target)
-        if expected != actual or not actual["claim"].startswith(f"{count}|".encode()):
+        different = sorted(
+            table
+            for table in expected.keys() | actual.keys()
+            if expected.get(table) != actual.get(table)
+        )
+        if different:
             raise SystemExit(
-                "A cópia diverge da demonstração atual. Verifique escritas concorrentes."
+                "Tabelas divergentes — "
+                + ", ".join(different)
+                + ". Verifique escritas concorrentes e a versão da cópia."
             )
+        if not actual.get("claim", b"").startswith(f"{count}|".encode()):
+            raise SystemExit("Quantidade de processos incompatível com a amostra.")
         if source == "dashjus_test":
             check_history(target)
         print(

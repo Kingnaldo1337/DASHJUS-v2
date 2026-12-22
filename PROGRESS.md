@@ -368,3 +368,9 @@ web/src/main.tsx, Guide.tsx, client.ts e useCaseSearch.ts exibem fase, etapas e 
 Build, Oxlint, oito Vitest, 13 jornadas Chromium e uma protegida passaram. Repetidas as duas jornadas de gestor e paciente com as novas verificações a 390 e 1440 px. Revisão da captura móvel com 66 resultados para sentenca. Axe nas páginas testadas sem violações detectadas. Ruff, pip check, pip-audit e npm audit aprovados. Os 22 recortes permaneceram idênticos. Carga local de 80 consultas com p95 de 165 ms. O ensaio de 18 mil processos passou, com p95 do painel de 1.892 ms concorrendo com o navegador, sem comparação direta com rodadas isoladas.
 
 Restauração protegida com 181 processos aprovada. A primeira comparação da demonstração divergiu durante gravações do navegador. Repetida em repouso conforme README, confirmou as 14 tabelas e 180 processos. Próxima melhoria é identificar tabelas divergentes sem expor conteúdo e ler seus totais no mesmo instante.
+
+## Diagnóstico de restauração
+
+scripts/backup_demo.py agora calcula os totais e resumos das 14 tabelas em uma única instrução por banco. O teste continua exigindo ausência de gravações entre a cópia e a conferência. A cópia anterior foi rejeitada com divergência em audit e ticket, compatível com a criação de relato durante a suíte. A mensagem indica apenas as tabelas. Ruff, ./verify-restore e ./verify-access passaram novamente com 180 e 181 processos respectivamente.
+
+Para retomar, seguir README e rodar ./dev test, ./dev volume e ./verify-access em sequência. Com ./dev ativo, executar as jornadas web antes de ./verify-restore. Priorizar comparação das próximas ações do paciente e revisão visual das demais telas, incluindo navegação móvel. Prosseguir com análise de inferência nos filtros e homologação isolada quando houver infraestrutura e autorização. Permanecem pendentes validação humana de acessibilidade e regras institucionais. Nenhum dado real ou publicação em produção.
