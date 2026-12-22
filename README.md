@@ -87,3 +87,9 @@ Em instalações anteriores à troca de ReportLab por pydyf, use um ambiente vir
 Os textos do resumo são gerados pelo servidor para a amostra sintética em português. O documento usa Helvetica padrão e WinAnsi. O suporte a outros alfabetos, fontes incorporadas e validação PDF/UA continua pendente.
 
 O comando `./verify-access` também restaura o banco descartável do fluxo protegido após encerrar o servidor de teste. Ele verifica o lote, as quatro duplicidades, a conferência, a configuração municipal e a auditoria. A cópia cifrada e a chave desse ensaio ficam apenas em memória. O teste confirma a rejeição de uma cópia truncada e a ausência de sessões, convites e contadores no banco restaurado. Os dois bancos temporários são removidos ao final. Esse ensaio não testa custódia externa nem recuperação das chaves de MFA após perda do ambiente.
+
+### Ensaio com mais processos
+
+Após instalar as dependências locais, execute `./dev volume` em série com os demais ensaios. O comando exige que o nome dashjus_test esteja disponível, cria um banco descartável e replica a amostra sintética com identificadores distintos. São 18 mil processos, seis mil pessoas e dois municípios. As projeções analíticas são copiadas para medir as leituras, sem simular uma carga clínica, gerar novas movimentações ou representar a diversidade de dados reais.
+
+O teste usa FastAPI TestClient, PostgreSQL e quatro trabalhadores. Faz aquecimento, mede as cinco consultas SQL mais demoradas de uma leitura e executa 20 requisições por cenário. Compara a visão municipal, o filtro Exame e a página 100 da busca. Os valores p50 e p95 são locais. Não incluem a rede do navegador, a renderização nem a autenticação institucional. Não comparar diretamente com as 80 requisições HTTP de backend/load_check.py.

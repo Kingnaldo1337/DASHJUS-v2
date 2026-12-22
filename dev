@@ -9,7 +9,7 @@ if [[ ${1:-} == invite ]]; then
   [[ ${2:-} =~ ^[a-z][a-z0-9]{3,31}$ ]] || { echo "Identificador inválido"; exit 2; }
   export DJ_MODE=protected
 fi
-if [[ ${1:-} == test ]]; then export DJ_MODE=demo; fi
+if [[ ${1:-} == test || ${1:-} == volume ]]; then export DJ_MODE=demo; fi
 case "$DJ_MODE" in
   protected)
     export COMPOSE_PROJECT_NAME=dashjus-protected DJ_DB_PORT=55434 DJ_PROTECTED=1
@@ -29,7 +29,7 @@ else
 fi
 if [[ ${1:-} == stop ]]; then docker compose stop; exit; fi
 docker compose up -d --wait
-if [[ ${1:-} == test ]]; then
+if [[ ${1:-} == test || ${1:-} == volume ]]; then
   export DJ_TEST=1 DJ_MODE=demo
   docker compose exec -T db createdb -U postgres dashjus_test
   trap 'cd ..; docker compose exec -T db dropdb -U postgres dashjus_test' EXIT
@@ -39,6 +39,7 @@ alembic upgrade head
 python seed.py
 if [[ ${1:-} == invite ]]; then python access.py "$2" "../.env.invite-$2"; exit; fi
 if [[ ${1:-} == test ]]; then python -m pytest -q; exit; fi
+if [[ ${1:-} == volume ]]; then python -u volume_check.py; exit; fi
 uvicorn api:app --no-access-log --port 8000 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT

@@ -346,3 +346,7 @@ Retomar com o ambiente atualizado conforme README e repetir ./dev test e ./dev. 
 verify-access e scripts/backup_demo.py reutilizam o banco temporário do fluxo protegido, param o servidor e restauram em outro banco descartável com chave e cópia Fernet em memória. O teste exige marcadores de sessão e convite vencidos e contadores na origem, rejeita cópia truncada e confere a relação entre lote, parecer, auditoria e plano semanal no destino. Não grava o arquivo do teste protegido. README atualizado.
 
 Na retomada passaram os 39 testes Python. A jornada protegida passou no Chromium e a restauração confirmou 14 tabelas idênticas, 181 processos, um lote aceito, quatro duplicidades, uma revisão e estado transitório vazio. Conferida a remoção dos dois bancos de teste. O teste cobre dados e vínculos, sem recuperação de identidade em outro host.
+
+## Ensaio de volume
+
+dev, backend/volume_check.py e README implementam ./dev volume para leituras em PostgreSQL descartável com 18.000 processos sintéticos e 6.000 pessoas. Só a amostra de teste é expandida. Validam-se totais, custos e escopo antes de relatar tempos. O p95 local inicial em 20 consultas com quatro trabalhadores foi 1.287 ms para o painel e 491 ms para o filtro Exame. Na leitura individual instrumentada a consulta das séries levou 191,9 ms e foi a mais cara. Próximo passo é reduzir o volume intermediário das séries sem alterar as regras de supressão. Também passou a restauração da demonstração normal com 14 tabelas e 180 processos.
