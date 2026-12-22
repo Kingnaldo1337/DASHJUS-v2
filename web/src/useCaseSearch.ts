@@ -12,10 +12,12 @@ export function useCaseSearch<M extends Mode>(
   enabled: boolean,
   query: string,
   page = 1,
+  order: "number" | "recent" = "recent",
 ) {
   const [result, set] = useState<{
     query: string;
     page: number;
+    order: string;
     data?: Result<M>;
     error?: string;
   }>();
@@ -24,12 +26,12 @@ export function useCaseSearch<M extends Mode>(
     let active = true;
     const timer = window.setTimeout(
       () => {
-        api("cases/search", { query, page, ids_only: mode === "ids" })
+        api("cases/search", { query, page, order, ids_only: mode === "ids" })
           .then((data) => {
-            if (active) set({ query, page, data });
+            if (active) set({ query, page, order, data });
           })
           .catch((error) => {
-            if (active) set({ query, page, error: error.message });
+            if (active) set({ query, page, order, error: error.message });
           });
       },
       query ? 250 : 0,
@@ -38,7 +40,13 @@ export function useCaseSearch<M extends Mode>(
       active = false;
       window.clearTimeout(timer);
     };
-  }, [mode, enabled, query, page]);
-  if (enabled && result?.query === query && result.page === page) return result;
+  }, [mode, enabled, query, page, order]);
+  if (
+    enabled &&
+    result?.query === query &&
+    result.page === page &&
+    result.order === order
+  )
+    return result;
   return undefined;
 }

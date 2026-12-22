@@ -43,6 +43,17 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: "/tmp/patient" + width + ".png" });
     await page.getByRole("button", { name: "Meus processos" }).click();
     await expect(page.locator("article")).toHaveCount(3);
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/cases/search")) requests.push(request.url());
+    });
+    await expect(page.getByLabel("Ordenar por")).toHaveCount(0);
+    await page.getByRole("searchbox").fill(" SENTENCA ");
+    await expect(
+      page.locator("article").filter({ hasText: "Processo #1 ·" }),
+    ).toContainText("Sentença");
+    await page.getByRole("searchbox").fill("#31");
+    await expect(page.locator("article")).toHaveCount(0);
     await page.getByRole("searchbox").fill("#121");
     await expect(page.locator("article")).toHaveCount(1);
     await page.getByText("Histórico de movimentações").click();
@@ -50,6 +61,7 @@ for (const width of [390, 1440]) {
     const download = page.waitForEvent("download");
     await page.getByText("Baixar resumo em PDF").click();
     expect((await download).suggestedFilename()).toBe("resumo.pdf");
+    expect(requests).toEqual([]);
     expect(errors).toEqual([]);
   });
 }

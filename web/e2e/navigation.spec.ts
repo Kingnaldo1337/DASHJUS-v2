@@ -295,6 +295,22 @@ test("Consulta municipal sob demanda e paginada no celular", async ({
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
+  expect(title).toContain("Processo #1 ·");
+  const order = page.getByLabel("Ordenar por");
+  await order.selectOption("recent");
+  await expect(page.getByText("Página 1 de 9")).toBeVisible();
+  await expect(cases.first().getByRole("heading")).not.toHaveText(title);
+  await order.selectOption("number");
+  await expect(cases.first().getByRole("heading")).toHaveText(title);
+  await page.getByRole("searchbox").fill("sentenca");
+  await expect(cases.first()).toContainText(/sentença/i);
+  await expect(cases.first()).toContainText("Última movimentação");
+  await page
+    .getByRole("searchbox")
+    .evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+  await page.screenshot({ path: "/tmp/search16.png", animations: "disabled" });
   await page.getByRole("searchbox").fill("#31");
   await expect(page.getByText("0 processos", { exact: true })).toBeVisible();
   await expect(cases).toHaveCount(0);

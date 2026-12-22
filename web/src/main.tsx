@@ -157,15 +157,29 @@ function Follow({ claims }: { claims: Claim[] }) {
     </>
   );
 }
+function normalizeTerm(value: string) {
+  return value.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase();
+}
 function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
   const [search, set] = useState("");
   const [page, go] = useState(1);
-  const result = useCaseSearch("cases", !claims, search, page);
+  const [order, sort] = useState<"number" | "recent">(
+    track ? "recent" : "number",
+  );
+  const result = useCaseSearch("cases", !claims, search, page, order);
+  const term = normalizeTerm(search);
   const filtered =
     claims?.filter((x) =>
-      ("#" + x.id + " " + x.item + " " + x.outcome)
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+      normalizeTerm(
+        [
+          "#" + x.id,
+          x.item,
+          x.phase,
+          x.judicial_stage,
+          x.health_stage,
+          x.outcome,
+        ].join(" "),
+      ).includes(term),
     ) ??
     result?.data?.items ??
     [];
@@ -187,6 +201,7 @@ function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
         Buscar por número, item ou desfecho
         <input
           type="search"
+          aria-describedby="search-help"
           value={search}
           maxLength={100}
           onChange={(e) => {
@@ -195,6 +210,25 @@ function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
           }}
         />
       </label>
+      <p id="search-help">
+        Também é possível buscar por fase ou etapa da Justiça ou da Saúde
+        {!claims && ", município ou UF"}. Acentos são opcionais.
+      </p>
+      {!claims && (
+        <label>
+          Ordenar por
+          <select
+            value={order}
+            onChange={(e) => {
+              sort(e.target.value === "number" ? "number" : "recent");
+              go(1);
+            }}
+          >
+            <option value="number">Número crescente</option>
+            <option value="recent">Movimentação mais recente</option>
+          </select>
+        </label>
+      )}
       {result?.error ? (
         <p role="alert">{result.error}</p>
       ) : (
@@ -244,12 +278,16 @@ function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
               <HeartPulse /> Saúde · {x.health}
             </p>
           </div>
+          <p>
+            Fase · {x.phase} · Última movimentação em{" "}
+            {x.last.split("-").reverse().join("/")}
+          </p>
+          <p>
+            Etapa judicial · {x.judicial_stage}. Etapa da saúde ·{" "}
+            {x.health_stage}.
+          </p>
           {track && (
             <>
-              <p>
-                Etapa judicial · {x.judicial_stage}. Etapa da saúde ·{" "}
-                {x.health_stage}.
-              </p>
               <p>
                 Liminar · {x.injunction ? "Sim" : "Não"} · Intimação ·{" "}
                 {x.notice?.split("-").reverse().join("/") ?? "Sem registro"} ·

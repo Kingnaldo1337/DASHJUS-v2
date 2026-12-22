@@ -360,3 +360,11 @@ Três rodadas de ./dev volume por versão no mesmo ambiente. Mediana dos p95 do 
 ## Revisão 016 — consulta de processos
 
 backend/api.py, tracking.py, migrations/versions/case_search.py e volume_check.py passam a considerar fase, etapas, acentuação e ordem da consulta. Corrigido o desfecho antecipado de processos recentes nos indicadores e nas listagens. Decisões de privacidade e reprodução em docs/migracao.md. backend/test_api.py e compare_reference.py cobrem a nova regra. Passaram 42 testes e a comparação de 180 processos em dez campos, oito recortes e 20 pesquisas com o código de referência. Próximo passo é validar a integração das telas e a restauração após a migração.
+
+## Interface de Processos e validação integrada
+
+web/src/main.tsx, Guide.tsx, client.ts e useCaseSearch.ts exibem fase, etapas e última movimentação, permitem ordenar a consulta do gestor e mantêm a busca do paciente no navegador. web/e2e/navigation.spec.ts e portals.spec.ts verificam ordenação, paginação, pesquisa sem acentos e ausência de solicitações municipais pelo paciente.
+
+Build, Oxlint, oito Vitest, 13 jornadas Chromium e uma protegida passaram. Repetidas as duas jornadas de gestor e paciente com as novas verificações a 390 e 1440 px. Revisão da captura móvel com 66 resultados para sentenca. Axe nas páginas testadas sem violações detectadas. Ruff, pip check, pip-audit e npm audit aprovados. Os 22 recortes permaneceram idênticos. Carga local de 80 consultas com p95 de 165 ms. O ensaio de 18 mil processos passou, com p95 do painel de 1.892 ms concorrendo com o navegador, sem comparação direta com rodadas isoladas.
+
+Restauração protegida com 181 processos aprovada. A primeira comparação da demonstração divergiu durante gravações do navegador. Repetida em repouso conforme README, confirmou as 14 tabelas e 180 processos. Próxima melhoria é identificar tabelas divergentes sem expor conteúdo e ler seus totais no mesmo instante.

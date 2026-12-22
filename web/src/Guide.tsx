@@ -6,7 +6,7 @@ const advice: Record<string, string> = {
   "Visão Geral":
     "Escolha o período de ajuizamento e aplique os filtros. Abaixo dos gráficos, use Ver valores para consultar os números.",
   Processos:
-    "Pesquise por número, item ou desfecho. Expanda o histórico para conferir as movimentações.",
+    "Pesquise por número, item, fase, etapa ou desfecho, com ou sem acentos. Ordene por número ou pela última movimentação. Expanda o histórico para conferir as movimentações.",
   Andamento:
     "Compare a Justiça e a Saúde. A liminar não confirma que o pedido foi atendido.",
   Demandas:
