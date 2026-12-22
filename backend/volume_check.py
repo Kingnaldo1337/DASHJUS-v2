@@ -30,9 +30,9 @@ def expand():
         select id+180*n,patient+60*n,filed,outcome,cost,days,demand,item,urgent,injunction,health
         from claim cross join generate_series(1,99) n;
         insert into projection(claim_id,effective_days,granted,last_event,justice_stage,care_stage,
-                               started,late,continuous,cause,avoidable,available)
+                               started,late,continuous,cause,avoidable,available,search_terms)
         select claim_id+180*n,effective_days,granted,last_event,justice_stage,care_stage,
-               started,late,continuous,cause,avoidable,available
+               started,late,continuous,cause,avoidable,available,search_terms
         from projection cross join generate_series(1,99) n;
         insert into treatment(claim_id,component,group_code,annual,jurisdiction,protocol,duration,claim_value,price)
         select claim_id+180*n,component,group_code,annual,jurisdiction,protocol,duration,claim_value,price

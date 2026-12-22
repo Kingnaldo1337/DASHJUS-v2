@@ -356,3 +356,7 @@ dev, backend/volume_check.py e README implementam ./dev volume para leituras em 
 backend/distributions.py materializa apenas o recorte autorizado, agrega por dimensão e une resultados reduzidos. Os indicadores sociais agora retornam totais do PostgreSQL, sem transferir perfis individuais para o cálculo Python. backend/test_api.py verifica ausência de resposta, privacidade e filtros. Ruff e 40 testes aprovados. O JSON ordenado de 22 recortes coincidiu antes e depois, com 13 comandos SQL na leitura completa.
 
 Três rodadas de ./dev volume por versão no mesmo ambiente. Mediana dos p95 do painel de 1.332 para 870 ms e do filtro de 507 para 340 ms. A consulta SQL das séries teve mediana de 175,2 e 102,3 ms nas leituras instrumentadas. Uma rodada nova teve p95 de 1.671 ms no painel, acima das anteriores. A variabilidade exige mais observações antes de definir capacidade. A busca não foi alterada nesta etapa.
+
+## Revisão 016 — consulta de processos
+
+backend/api.py, tracking.py, migrations/versions/case_search.py e volume_check.py passam a considerar fase, etapas, acentuação e ordem da consulta. Corrigido o desfecho antecipado de processos recentes nos indicadores e nas listagens. Decisões de privacidade e reprodução em docs/migracao.md. backend/test_api.py e compare_reference.py cobrem a nova regra. Passaram 42 testes e a comparação de 180 processos em dez campos, oito recortes e 20 pesquisas com o código de referência. Próximo passo é validar a integração das telas e a restauração após a migração.

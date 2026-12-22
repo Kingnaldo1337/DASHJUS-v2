@@ -465,3 +465,52 @@ def test_missing_social_fields_are_not_negative_answers(monkeypatch):
         assert "Não informado" not in partial["sex"]
         assert client.get("/api/metrics?min_age=20").json()["social"]["sus_only"] == 17
         conn.rollback()
+
+
+def test_search_phase_stages_and_order():
+    client = login("gestor")
+
+    def search(value):
+        return client.post(
+            "/api/cases/search", json={"query": value, "order": "number"}
+        ).json()
+
+    assert search("  SENTENCA  ") == search("Sentença")
+    assert search("Sentença")["total"] >= 54
+    assert search("análise técnica")["total"] > 0
+    assert search("Vila Aurora")["total"] == 90
+    assert search("Vale Azul")["total"] == 0
+    assert [r["id"] for r in search("")["items"]] == list(range(1, 11))
+    assert search("   🏥 ")["total"] == 0
+    assert client.post("/api/cases/search", json={"order": "other"}).status_code == 422
+
+
+def test_future_outcome_does_not_enter_metrics_or_cases(monkeypatch):
+    from datetime import date
+
+    from api import db
+    from database import engine
+    from imports import import_demo
+    from test_imports import sample
+
+    manager = login("gestor")
+    with engine.connect() as conn:
+        monkeypatch.setitem(app.dependency_overrides, db, lambda: conn)
+        actor = conn.exec_driver_sql(
+            "select id from account where handle='gestor'"
+        ).scalar_one()
+        import_demo(
+            conn,
+            sample({"data_ajuizamento": date(2025, 12, 30), "desfecho": "Procedente"}),
+            actor,
+        )
+        row = manager.post("/api/cases/search", json={"query": "#200"}).json()["items"][
+            0
+        ]
+        assert row["phase"] == "Conhecimento"
+        assert row["outcome"] == "Em andamento"
+        result = manager.get("/api/metrics").json()
+        assert result["julgados"] == 54
+        assert result["pendentes"] == 19
+        assert manager.get("/api/metrics?outcome=Em%20andamento").json()["total"] == 19
+        conn.rollback()

@@ -61,3 +61,15 @@ Em dashboard/views/base_data.py do PETSUS, a exportação agrupa por município,
 O PETSUS associa a última conferência à impressão digital da planilha em petsus/governance.py. Sua tela petsus/dashboard/support.py calcula a data planejada a partir da modificação do arquivo. Como a v2 importa lotes por transação e descarta o arquivo, cada conferência identifica uma tentativa aceita no município. O instante de inclusão desse lote substitui a alteração do arquivo local. O sistema não atribui datas de atualização às cargas históricas sem essa evidência.
 
 A nota livre da referência foi preservada com confirmação, limite de 10 a 2.000 caracteres e acesso restrito à administração municipal. A equipe responsável é uma opção institucional fictícia, sem campo de nome pessoal. O teto de 365 dias e as três equipes são escolhas para a demonstração protegida. O controle de versão impede sobrescrita silenciosa por outro navegador. A definição de papéis, prazos reais e retenção de histórico e notas continua sujeita à validação institucional.
+
+## Processos na revisão 016
+
+Execute a migração seguida da carga de demonstração pelo ./dev. A carga recompõe a projeção de busca para os registros existentes e a importação a calcula para os novos. A coluna search_terms guarda item, fase, etapas e desfecho normalizados. A consulta usa parâmetros literais, com município e UF da sessão. O suporte recebe somente números. Por privacidade, a pesquisa por nome do requerente e a alternância entre municípios ficam fora desta versão. A ordem padrão de Processos é numérica e a de Andamento prioriza a última movimentação.
+
+Os indicadores, cartões e termos de pesquisa consideram em andamento o processo cuja decisão simulada ainda não ocorreu na data de referência. O desfecho informado permanece na tabela de origem.
+
+Para comparar também a busca, acrescente apenas o arquivo revisado dashboard/views/processes.py da mesma revisão à pasta externa, preservando o caminho. O comparador substitui Streamlit durante a importação e chama process_list com dados fictícios.
+
+```bash
+DJ_MODE=demo DJ_PASSWORD=$(cat .env.demo) PYTHONPATH=/tmp/djoriginal:/tmp/djoriginal/dashboard/views .venv/bin/python backend/compare_reference.py --processes
+```

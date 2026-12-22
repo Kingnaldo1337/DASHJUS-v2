@@ -19,7 +19,7 @@ from pharmacy import pharmacy_summary
 from review_plan import read_plan
 from review_plan import routes as plan_routes
 from support import routes
-from tracking import guidance, render_summary
+from tracking import REFERENCE, guidance, normalize_search, render_summary
 
 app = FastAPI(docs_url=None, redoc_url=None)
 app.add_middleware(
@@ -208,11 +208,22 @@ def logout(request: Request, response: Response, c=Depends(db, scope="function")
     response.delete_cookie("dj", path="/api")
 
 
-scope = " from claim k join projection pr on pr.claim_id=k.id join person p on p.id=k.patient where p.city=:city and (:role='gestor' or k.patient=:patient)"
+# A data de referência vale também para desfechos recebidos por planilha.
+CLAIMS = """ from (select id,patient,filed,cost,days,demand,item,urgent,injunction,health,
+    case when greatest(days,7) > cast(:reference as date)-filed
+         then 'Em andamento' else outcome end as outcome from claim) k"""
+AUTHORIZED = """ join projection pr on pr.claim_id=k.id join person p on p.id=k.patient
+    where p.city=:city and (:role='gestor' or k.patient=:patient)"""
+scope = CLAIMS + AUTHORIZED
 
 
 def params(u):
-    return {"city": u.city, "role": u.role, "patient": u.patient or -1}
+    return {
+        "city": u.city,
+        "role": u.role,
+        "patient": u.patient or -1,
+        "reference": REFERENCE,
+    }
 
 
 def public_claim(row):
@@ -257,6 +268,7 @@ class CaseSearch(BaseModel):
     query: str = Field(default="", max_length=100, pattern=r"^[^\x00]*$")
     page: int = Field(default=1, ge=1, le=100000)
     ids_only: bool = False
+    order: Literal["recent", "number"] = "recent"
 
 
 @app.post("/api/cases/search")
@@ -264,22 +276,28 @@ def search_cases(data: CaseSearch, u=Depends(user), c=Depends(db, scope="functio
     if u.role != "gestor":
         raise HTTPException(403)
     # Mantém a busca literal sem interpretar curingas ou expor o termo na URL.
-    match = (
-        " and strpos(lower(concat('#',k.id,' ',item,' ',outcome)),lower(:query)) > 0"
-    )
+    term = normalize_search(data.query)
+    match = ""
+    if data.query.strip() and not term:
+        return {"items": [], "total": 0}
+    if term:
+        if data.ids_only or term.startswith("#") or term.isdigit():
+            match = " and strpos('#'||k.id::text,:query)>0"
+        elif term not in normalize_search(f"{u.name} {u.uf or ''}"):
+            match = " and strpos(pr.search_terms,:query)>0"
     fields = "select k.id" if data.ids_only else CLAIM_FIELDS
     sql = (
         fields
         + ",count(*) over() as matches"
         + scope
         + match
-        + CLAIM_ORDER
+        + (" order by k.id" if data.order == "number" else CLAIM_ORDER)
         + " limit 10 offset :offset"
     )
     rows = (
         c.execute(
             text(sql),
-            {**params(u), "query": data.query, "offset": (data.page - 1) * 10},
+            {**params(u), "query": term, "offset": (data.page - 1) * 10},
         )
         .mappings()
         .all()
@@ -299,10 +317,7 @@ def analytic_scope(filters, u):
         raise HTTPException(403)
     conditions, args = filters.sql()
     where = (
-        scope.replace(
-            " from claim k", " from claim k left join treatment t on t.claim_id=k.id"
-        )
-        + conditions
+        CLAIMS + " left join treatment t on t.claim_id=k.id" + AUTHORIZED + conditions
     )
     args.update(params(u))
     return where, args

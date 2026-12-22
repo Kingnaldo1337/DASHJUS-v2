@@ -1,5 +1,9 @@
 """Comparação opcional contra checkout de código revisado, sem carregar o Excel."""
 
+import sys
+from types import ModuleType
+from unittest.mock import patch
+
 import pandas as pd
 from petsus.data.demo import enrich_judicialization, enrich_process_tracking
 from petsus.data.metrics import calculate_kpis
@@ -7,6 +11,44 @@ from petsus.data.metrics import calculate_kpis
 from database import engine
 from test_api import login
 from tracking import REFERENCE, guidance
+
+
+def compare_cases(client, subset, city):
+    # Carregar somente o módulo revisado, sem inicializar o painel Streamlit.
+    with patch.dict(sys.modules, {"streamlit": ModuleType("streamlit")}):
+        from processes import process_list
+
+    name, uf = {1: ("Vila Aurora", "PE"), 2: ("Vale Azul", "PR")}[city]
+    data = subset.assign(municipio=name, uf=uf, item_demandado=subset["item"])
+    for query in (
+        "",
+        "SENTENCA",
+        " conhecimento ",
+        "regulacao",
+        "decisao",
+        "acordo",
+        "exame",
+        name,
+        uf,
+        "inexistente",
+    ):
+        expected = process_list(data, query)["Processo"].tolist()
+        actual = []
+        for page in range(1, max(1, (len(expected) + 9) // 10) + 1):
+            result = client.post(
+                "/api/cases/search",
+                json={"query": query, "order": "number", "page": page},
+            )
+            result.raise_for_status()
+            payload = result.json()
+            assert payload["total"] == len(expected), (
+                city,
+                query,
+                payload["total"],
+                len(expected),
+            )
+            actual.extend(row["id"] for row in payload["items"])
+        assert actual == expected, (city, query)
 
 
 def compare():
@@ -44,6 +86,7 @@ def compare():
             "notice": "data_intimacao",
             "decision": "data_decisao",
             "last": "ultima_movimentacao_data",
+            "phase": "fase_processual",
             "health_stage": "etapa_saude",
             "judicial_stage": "etapa_judicial",
             "effective_days": "tempo_tramitacao_dias",
@@ -60,6 +103,8 @@ def compare():
         )
     for city, handle in enumerate(["gestor", "gestor2"], 1):
         with login(handle) as client:
+            if "--processes" in sys.argv:
+                compare_cases(client, orig[orig.municipio == city], city)
             for demand in ["", "Exame", "Medicamento", "Cirurgia"]:
                 subset = orig[orig.municipio == city]
                 if demand:
@@ -183,7 +228,9 @@ def compare():
                         continue
                     assert abs(float(actual[k]) - expected[k]) < 1e-6, (city, demand, k)
             client.post("/api/logout")
-    print("180 processos, nove campos e oito recortes comparados.")
+    print("180 processos, dez campos e oito recortes comparados.")
+    if "--processes" in sys.argv:
+        print("20 buscas comparadas com process_list do PETSUS.")
 
 
 if __name__ == "__main__":

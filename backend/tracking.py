@@ -1,6 +1,7 @@
 """Simulação determinística compatível com petsus/data/demo.py em 5b371a7."""
 
 from datetime import date, timedelta
+from unicodedata import normalize
 from zlib import crc32
 
 from prevention import triage
@@ -12,6 +13,14 @@ from stages import (
 )
 
 REFERENCE = date(2025, 12, 31)
+
+
+def normalize_search(value):
+    return (
+        normalize("NFKD", value.strip().lower())
+        .encode("ascii", "ignore")
+        .decode("ascii")
+    )
 
 
 def guidance(row):
@@ -49,6 +58,14 @@ def guidance(row):
         if granted
         else 2 + pick("judicial", 4)
     )
+    phase = "Conhecimento"
+    if ended:
+        phase = {
+            "Acordo": "Encerrado por acordo",
+            "Extinto sem julgamento": "Extinto",
+        }.get(court, "Sentença")
+    elif granted and notice:
+        phase = "Cumprimento de decisão"
     stages = {"Cirurgia": SURGERY_STAGES, "Medicamento": MEDICINE_STAGES}.get(
         row["demand"], GENERAL_HEALTH_STAGES
     )
@@ -92,6 +109,7 @@ def guidance(row):
     if closed:
         events.append((judgment + timedelta(days=90), "Justiça", "Encerramento"))
     return {
+        "outcome": court,
         "court": court
         if ended
         else "Decisão provisória favorável"
@@ -101,6 +119,7 @@ def guidance(row):
         "next": action,
         "deadline": deadline,
         "late": late,
+        "phase": phase,
         "judicial_stage": JUDICIAL_STAGES[order - 1],
         "health_stage": stage,
         "started": bool(step),
@@ -163,6 +182,17 @@ def project(c, rows):
                 "days": info["effective_days"],
                 "granted": info["granted"],
                 "last": info["last"],
+                "terms": normalize_search(
+                    " ".join(
+                        (
+                            row["item"],
+                            info["phase"],
+                            info["judicial_stage"],
+                            info["health_stage"],
+                            info["outcome"],
+                        )
+                    )
+                ),
                 "justice": info["judicial_stage"],
                 "care": info["health_stage"],
                 "started": info["started"],
@@ -174,10 +204,10 @@ def project(c, rows):
     if items:
         c.execute(
             text("""insert into projection
-  (claim_id,effective_days,granted,last_event,justice_stage,care_stage,started,late,continuous,cause,avoidable,available)
-  values(:id,:days,:granted,:last,:justice,:care,:started,:late,:continuous,:cause,:avoidable,:available)
+  (claim_id,effective_days,granted,last_event,justice_stage,care_stage,started,late,continuous,cause,avoidable,available,search_terms)
+  values(:id,:days,:granted,:last,:justice,:care,:started,:late,:continuous,:cause,:avoidable,:available,:terms)
   on conflict(claim_id) do update set effective_days=excluded.effective_days,granted=excluded.granted,last_event=excluded.last_event,
-  justice_stage=excluded.justice_stage,care_stage=excluded.care_stage,
+  justice_stage=excluded.justice_stage,care_stage=excluded.care_stage,search_terms=excluded.search_terms,
   started=excluded.started,late=excluded.late,continuous=excluded.continuous,cause=excluded.cause,avoidable=excluded.avoidable,available=excluded.available"""),
             items,
         )
