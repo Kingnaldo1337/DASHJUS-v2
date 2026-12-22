@@ -25,6 +25,14 @@ def test_scoped_history_and_review(monkeypatch):
     assert operator.get(HISTORY).status_code == 403
     grant = f"/api/accounts/{actor}/import"
     assert admin.post(grant, json={"allowed": True}).is_success
+    assert operator.get("/api/admin").json()["reviewPlan"]["days"] == 0
+    assert (
+        operator.post(
+            "/api/municipality/review",
+            json={"team": "Equipe gestora", "days": 1, "version": 0},
+        ).status_code
+        == 403
+    )
 
     def send(data):
         return operator.post(
@@ -108,4 +116,47 @@ def test_scoped_history_and_review(monkeypatch):
         assert len(operator.get(HISTORY).json()["items"]) == 4
         assert admin.post(grant, json={"allowed": False}).is_success
         assert operator.get(HISTORY).status_code == 403
+        c.rollback()
+
+
+def test_review_plan(monkeypatch):
+    route = "/api/municipality/review"
+    data = {"team": "Assistência farmacêutica", "days": 7, "version": 0}
+    demo = login("gestor")
+    assert demo.get("/api/admin").json()["reviewPlan"] is None
+    assert demo.post(route, json=data).status_code == 403
+    monkeypatch.setenv("DJ_MODE", "protected")
+    admin, actor = protected_client("gestor")
+    other, _ = protected_client("gestor2")
+    patient, _ = protected_client("paciente")
+    assert patient.post(route, json=data).status_code == 403
+    with engine.connect() as c:
+        monkeypatch.setitem(app.dependency_overrides, db, lambda: c)
+        for fields in [
+            {"city": 2},
+            {"days": -1},
+            {"days": 366},
+            {"days": True},
+            {"team": "Nome pessoal"},
+        ]:
+            assert admin.post(route, json={**data, **fields}).status_code == 422
+        assert admin.post(route, json=data).json()["due"] is None
+        assert admin.post(route, json=data).status_code == 409
+        assert other.get("/api/admin").json()["reviewPlan"]["days"] == 0
+        c.execute(
+            text("""
+            insert into import_batch(city,actor,status,inserted,created_at,fingerprint)
+            values (1,:actor,'accepted',1,'2026-01-01 02:30+00',decode(repeat('01',32),'hex')),
+                   (1,:actor,'invalid',0,'2026-01-03 03:00+00',null)
+        """),
+            {"actor": actor},
+        )
+        state = admin.get("/api/admin").json()
+        assert state["reviewPlan"]["due"] == "2026-01-07"
+        assert state["reviewPlan"]["team"] == data["team"]
+        assert any("Plano de conferência" in row["event"] for row in state["events"])
+        assert (
+            admin.post(route, json={**data, "version": 1, "days": 0}).json()["due"]
+            is None
+        )
         c.rollback()

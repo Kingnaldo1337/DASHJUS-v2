@@ -30,6 +30,18 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   await page.getByLabel("Código do autenticador").fill(code);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.getByRole("button", { name: "Gestão interna" }).click();
+  const plan = page.getByRole("region", { name: "Planejamento municipal" });
+  await plan.getByText("Configurar revisão").click();
+  await plan
+    .getByLabel("Equipe responsável")
+    .selectOption("Vigilância em saúde");
+  await plan.getByLabel("Intervalo em dias").fill("7");
+  await plan.getByText("Salvar planejamento").click();
+  await expect(plan.getByText("Planejamento salvo.")).toBeVisible();
+  await expect(
+    plan.getByText("Vigilância em saúde · A cada 7 dias"),
+  ).toBeVisible();
+  await expect(plan.getByText(/Próxima revisão/)).toHaveCount(0);
   await page.getByLabel("Usuário local").fill("amostra");
   await page.getByLabel("Paciente sintético").fill("3");
   await page.getByRole("button", { name: "Cadastrar" }).click();
@@ -74,6 +86,11 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   await page.getByLabel("Planilha sintética").setInputFiles(path);
   await page.getByText("Importar lote").click();
   await expect(page.getByText(/Registros importados: 1/)).toBeVisible();
+  await expect(plan.getByText(/Próxima revisão em/)).toBeVisible();
+  await plan.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  await plan.screenshot({ path: "/tmp/plan15.png", animations: "disabled" });
   const history = page.getByRole("region", {
     name: "Histórico de importações",
   });

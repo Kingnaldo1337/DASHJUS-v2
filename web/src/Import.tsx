@@ -1,7 +1,13 @@
 import { BatchHistory } from "./BatchHistory";
 import { sessionDeadline, RateLimitError } from "./client";
 import { useState } from "react";
-export function Import({ admin }: { admin: boolean }) {
+export function Import({
+  admin,
+  reload,
+}: {
+  admin: boolean;
+  reload: () => void;
+}) {
   const [version, refresh] = useState(0);
   const [message, set] = useState("");
   const [busy, pending] = useState(false);
@@ -52,6 +58,7 @@ export function Import({ admin }: { admin: boolean }) {
             }
             sessionDeadline(r);
             const count = (await r.json()).inserted;
+            reload();
             set(
               "Registros importados: " +
                 count +

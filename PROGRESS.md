@@ -312,3 +312,9 @@ Administradores consultam o município e registram conferências sucessivas com 
 ## Histórico e conferência — interface
 
 web/src/BatchHistory.tsx, Import.tsx, main.tsx e style.css exibem tentativas em horário de Fortaleza e a última conferência permitida. web/e2e/access.spec.ts verificou o formulário, salvamento, recarga após duplicidade e cinco tentativas registradas após seis envios (o último recebeu 429). Inspecionadas duas capturas de Chromium a 390 px. Axe sem violações detectadas na tela de conferência. Passaram Oxlint, oito Vitest, build e verify-access. README atualizado. Próxima tarefa municipal é configurar equipe e periodicidade da revisão.
+
+## Equipe e planejamento municipal — revisão 015
+
+backend/migrations/versions/review_plan.py, review_plan.py e api.py configuram equipe fictícia e intervalo de 0 a 365 dias com controle de versão, auditoria e restrição à administração municipal. O cálculo usa a última importação aceita em horário de Fortaleza. test_batches.py cobre isolamento, recusa para delegados, mudança de ano, janela desativada, lote inválido e edição concorrente. web/src/ReviewPlan.tsx, Import.tsx, client.ts, main.tsx e style.css mostram a programação e a referência de cálculo separadamente. Roteiro em web/e2e/access.spec.ts, README.md e docs/migracao.md. Revisada a captura móvel com intervalo semanal.
+
+Aprovados 36 testes em PostgreSQL, oito Vitest, 12 Playwright na demonstração, um protegido, Ruff, Oxlint e build. Comparativo com 180 processos e oito recortes. 80 leituras com p95 de 344 ms. Restauração de 14 tabelas idênticas na demonstração (as duas tabelas de lote não têm dados no modo aberto). npm audit sem achados. pip-audit sinalizou CVE-2026-137940 no Pillow 13.0.0, dependência do ReportLab, sem versão corrigida publicada na consulta. O resumo usa texto e retângulos, sem operações ImageMath. Próximo passo é retirar essa dependência e conferir os PDFs.

@@ -16,6 +16,8 @@ from exports import HEADERS, encode, protected_rows
 from filters import Filters
 from limits import reserve
 from pharmacy import pharmacy_summary
+from review_plan import read_plan
+from review_plan import routes as plan_routes
 from support import routes
 from tracking import guidance, render_summary
 
@@ -406,6 +408,7 @@ def admin(u=Depends(user), c=Depends(db, scope="function")):
         "editable": locked() and u.municipal_admin,
         "canImport": locked() and (u.municipal_admin or u.import_grant),
         "municipality": {"name": u.name, "uf": u.uf, "region": u.region},
+        "reviewPlan": read_plan(c, u.city) if locked() else None,
         "accounts": [
             dict(row)
             for row in c.execute(
@@ -556,3 +559,4 @@ def require_import(u=Depends(user)):
 
 app.include_router(routes(user, db, audit, scope, params))
 app.include_router(batch_routes(require_import, db))
+app.include_router(plan_routes(require_admin, db, audit))

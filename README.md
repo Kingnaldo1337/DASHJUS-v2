@@ -73,3 +73,9 @@ A demonstração aberta continua sem edição de contas nem importação. Não h
 Na Gestão interna do modo protegido, o histórico reúne dez tentativas por página, das mais recentes às mais antigas. O administrador vê o município inteiro. Quem recebeu a permissão de importar vê apenas seus envios. Datas e horas usam America/Fortaleza. A planilha e o nome do arquivo não são armazenados. Lotes aceitos têm uma impressão digital interna para identificação. Rejeições por formato, duplicidade e vínculo mostram zero registros importados. Envios bloqueados antes do processamento, inclusive por cota, não são lotes.
 
 Para um lote aceito, o administrador abre **Conferir lote**, registra o resultado em 10 a 2.000 caracteres e confirma a verificação da origem, período, volume e amostra. Use apenas exemplos fictícios, sem dados pessoais ou clínicos. A última nota fica visível ao administrador e as anteriores permanecem no banco. O importador delegado vê apenas a situação e a data da conferência. O registro humano não altera processos. O histórico começa com a migração 014.
+
+### Planejamento municipal
+
+Em Gestão interna do ambiente protegido, o administrador municipal pode escolher uma equipe fictícia e um intervalo de 0 a 365 dias em **Configurar revisão**. Outros gestores do município têm acesso de consulta. Zero desativa a previsão. Com um intervalo positivo e ao menos um lote aceito, o painel soma os dias à data local da última importação bem-sucedida em America/Fortaleza. Tentativas rejeitadas e notas de conferência não deslocam a previsão. A configuração não dispara importações ou mensagens e não altera a referência judicial sintética de 31/12/2025.
+
+Se outra sessão salvar primeiro, reabra Gestão interna para consultar a versão atual antes de editar. A operação é auditada. Não insira nomes pessoais ou informações clínicas.

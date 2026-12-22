@@ -55,3 +55,9 @@ O mapa utiliza a [malha simplificada do IBGE](https://servicodados.ibge.gov.br/a
 Para reproduzir a conversão, salve a resposta GeoJSON do link e execute `python scripts/uf_map.py malha.json > /tmp/ufs.json`. Compare com o arquivo versionado antes de atualizar. SHA-256 da entrada utilizada nesta revisão é `07c671aa87aa1ab296c446de6294df9827112782537b996c0a160284907e7c0f`. A fonte remota pode mudar.
 
 Em dashboard/views/base_data.py do PETSUS, a exportação agrupa por município, UF, natureza e demanda. Aqui a UF depende do município autenticado e, no conjunto sintético fechado, a natureza depende do tipo. Medicamento corresponde a Medicamentos, Exame a Exames e Cirurgia a Cirurgia, como em compare_reference.py. As duas colunas foram acrescentadas ao final para preservar os índices anteriores. Caso surja uma relação de vários para vários, persistir a natureza por processo e rever agrupamento e supressão antes de aceitar novos dados.
+
+## Governança da base — revisões 014 e 015
+
+O PETSUS associa a última conferência à impressão digital da planilha em petsus/governance.py. Sua tela petsus/dashboard/support.py calcula a data planejada a partir da modificação do arquivo. Como a v2 importa lotes por transação e descarta o arquivo, cada conferência identifica uma tentativa aceita no município. O instante de inclusão desse lote substitui a alteração do arquivo local. O sistema não atribui datas de atualização às cargas históricas sem essa evidência.
+
+A nota livre da referência foi preservada com confirmação, limite de 10 a 2.000 caracteres e acesso restrito à administração municipal. A equipe responsável é uma opção institucional fictícia, sem campo de nome pessoal. O teto de 365 dias e as três equipes são escolhas para a demonstração protegida. O controle de versão impede sobrescrita silenciosa por outro navegador. A definição de papéis, prazos reais e retenção de histórico e notas continua sujeita à validação institucional.

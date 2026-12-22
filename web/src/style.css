@@ -551,3 +551,22 @@ caption {
   border-left: 3px solid #087f8c;
   padding-left: 0.75rem;
 }
+.review-plan {
+  background: #f4f8fc;
+  margin-block: 1.5rem;
+  padding: 1rem;
+  border-radius: 12px;
+  border-left: 4px solid #087f8c;
+}
+.review-plan form {
+  margin-bottom: 0.25rem;
+  padding: 0.75rem;
+}
+.review-plan label {
+  flex-basis: 14rem;
+  min-width: 0;
+}
+.review-plan select {
+  min-width: 0;
+  width: 100%;
+}

@@ -1,3 +1,4 @@
+import { ReviewPlan, type Plan } from "./ReviewPlan";
 import { Guide, Speak } from "./Guide";
 import { Import } from "./Import";
 import { Support } from "./Support";
@@ -258,6 +259,7 @@ function Admin() {
   const [data, set] = useState<{
     editable: boolean;
     canImport: boolean;
+    reviewPlan: Plan | null;
     municipality: { name: string; uf: string | null; region: string | null };
     accounts: Account[];
     events: { event: string; at: string; role: string }[];
@@ -292,8 +294,15 @@ function Admin() {
           </p>
         </>
       )}
+      {data?.reviewPlan && (
+        <ReviewPlan
+          plan={data.reviewPlan}
+          editable={data.editable}
+          reload={reload}
+        />
+      )}
       {data?.editable && <Accounts accounts={data.accounts} reload={reload} />}
-      {data?.canImport && <Import admin={data.editable} />}
+      {data?.canImport && <Import admin={data.editable} reload={reload} />}
       <h2>
         Avaliação média ·{" "}
         {data?.rating ? Number(data.rating).toFixed(1) : "Sem avaliações"}

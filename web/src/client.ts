@@ -35,6 +35,10 @@ export async function api(path: string, body?: object) {
   if (r.status === 401 && path !== "home")
     window.dispatchEvent(new Event("session-ended"));
   if (r.status === 401) throw Error("Sessão encerrada. Entre novamente.");
+  if (r.status === 409 && path === "municipality/review")
+    throw Error(
+      "Outra sessão alterou o planejamento. Reabra a Gestão interna para conferir a versão atual.",
+    );
   if (!r.ok)
     throw Error("Não foi possível concluir a consulta. Verifique os filtros.");
   sessionDeadline(r);
