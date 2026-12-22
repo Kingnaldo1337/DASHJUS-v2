@@ -47,13 +47,25 @@ def test_csrf():
     assert TestClient(app).post("/api/demo/gestor").status_code == 403
 
 
+def otp_clock(monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import Mock
+
+    clock = Mock()
+    clock.now.return_value = datetime(2025, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+    monkeypatch.setattr("access.datetime", clock)
+    return clock
+
+
 def test_mfa(monkeypatch):
+    from datetime import timedelta
     from secrets import token_urlsafe
 
     from pyotp import TOTP, random_base32
 
     from access import engine, issue, text
 
+    clock = otp_clock(monkeypatch)
     c = login("paciente2")
     monkeypatch.setenv("DJ_MODE", "protected")
     assert c.get("/api/home").status_code == 401
@@ -68,7 +80,7 @@ def test_mfa(monkeypatch):
     args = {
         "handle": "paciente2",
         "password": token_urlsafe(25),
-        "code": TOTP(secret).now(),
+        "code": TOTP(secret).at(clock.now.return_value),
     }
     invite = issue("paciente2")
     payload = {**args, "secret": secret, "invitation": invite}
@@ -76,11 +88,9 @@ def test_mfa(monkeypatch):
     assert c.get("/api/home").json()["role"] == "paciente"
     assert c.post("/api/enroll", json=payload).status_code == 401
     assert c.post("/api/login", json=args).status_code == 401
-    with engine.begin() as conn:
-        conn.execute(
-            text("update account set last_step=last_step-1 where handle='paciente2'")
-        )
-    args["code"] = TOTP(secret).now()
+    # O próximo segundo inicia outra janela TOTP. Preservar o last_step real.
+    clock.now.return_value += timedelta(seconds=1)
+    args["code"] = TOTP(secret).at(clock.now.return_value)
     assert c.post("/api/login", json=args).status_code == 200
     assert (
         c.post("/api/login", json={**args, "password": token_urlsafe()}).status_code
@@ -137,13 +147,14 @@ def test_management(monkeypatch):
     assert c.post("/api/accounts", json=form).status_code == 403
     monkeypatch.setenv("DJ_MODE", "protected")
     secret = random_base32()
+    clock = otp_clock(monkeypatch)
     token = issue("gestor")
     assert c.post(
         "/api/enroll",
         json={
             "handle": "gestor",
             "password": token_urlsafe(20),
-            "code": TOTP(secret).now(),
+            "code": TOTP(secret).at(clock.now.return_value),
             "secret": secret,
             "invitation": token,
         },
