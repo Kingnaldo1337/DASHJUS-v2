@@ -76,16 +76,7 @@ def main():
         if not key.exists():
             with key.open("xb") as f:
                 f.write(Fernet.generate_key())
-        raw = db(
-            "pg_dump",
-            "-U",
-            "postgres",
-            "-Fc",
-            "--exclude-table-data=session",
-            "--exclude-table-data=invite",
-            "--exclude-table-data=throttle",
-            source,
-        )
+        raw = make_dump(source)
         path = directory / (secrets.token_hex(12) + ".fernet")
         with path.open("xb") as f:
             f.write(Fernet(key.read_bytes()).encrypt(raw))
@@ -98,6 +89,82 @@ def main():
         dump = Fernet(key.read_bytes()).decrypt(path.read_bytes())
     except InvalidToken:
         raise SystemExit("Arquivo inválido ou chave incorreta.")
+    verify(source, dump, 180)
+
+
+def make_dump(source):
+    return db(
+        "pg_dump",
+        "-U",
+        "postgres",
+        "-Fc",
+        "--exclude-table-data=session",
+        "--exclude-table-data=invite",
+        "--exclude-table-data=throttle",
+        source,
+    )
+
+
+def check_history(database):
+    actual = query(
+        database,
+        """
+        select (select count(*) from import_batch where status='duplicate' and inserted=0),
+               (select count(*) from import_batch),
+               (select count(*) from batch_review),
+               (select count(*) from import_batch b
+                  join batch_review r on r.batch=b.id
+                  join account a on a.id=r.reviewer and a.city=b.city
+                  join city m on m.id=b.city
+                 where b.status='accepted' and b.inserted=1 and a.municipal_admin
+                   and r.note='Amostra sintética verificada.' and m.review_days=7
+                   and m.review_team='Vigilância em saúde'
+                   and exists(select 1 from audit where actor=a.id
+                              and event='Conferência do lote '||b.id::text))
+    """,
+    )
+    if actual != b"4|5|1|1\n":
+        raise SystemExit("Histórico, planejamento ou conferência divergente.")
+    print(
+        "Lote aceito, quatro duplicidades, conferência e auditoria municipal confirmados."
+    )
+
+
+def verify_access():
+    if os.getenv("DJ_TEST") != "1" or os.getenv("DJ_MODE") != "protected":
+        raise SystemExit("Execute pelo ensaio de acesso protegido.")
+    source = "dashjus_test"
+    # Marcadores vencidos sem valor de autenticação. A restauração deve excluí-los.
+    query(
+        source,
+        """
+        insert into session(token,actor,expires)
+          select gen_random_uuid()::text,id,now()-interval '1 day' from account where handle='gestor';
+        insert into invite(actor,token,expires)
+          select id,gen_random_uuid()::text,now()-interval '1 day' from account where handle='gestor';
+    """,
+    )
+    if (
+        query(
+            source,
+            """select exists(select from session) and exists(select from invite)
+                           and exists(select from throttle)""",
+        )
+        != b"t\n"
+    ):
+        raise SystemExit("Ensaio sem estado temporário suficiente.")
+    cipher = Fernet(Fernet.generate_key())
+    encrypted = cipher.encrypt(make_dump(source))
+    try:
+        cipher.decrypt(encrypted[:-20])
+    except InvalidToken:
+        pass
+    else:
+        raise SystemExit("Uma cópia truncada não foi rejeitada.")
+    verify(source, cipher.decrypt(encrypted), 181)
+
+
+def verify(source, dump, count):
     target = "restore_" + secrets.token_hex(6)
     db("createdb", "-U", "postgres", target)
     try:
@@ -112,12 +179,14 @@ def main():
             raise SystemExit("Estado temporário presente na cópia")
         expected = inventory(source)
         actual = inventory(target)
-        if expected != actual or not actual["claim"].startswith(b"180|"):
+        if expected != actual or not actual["claim"].startswith(f"{count}|".encode()):
             raise SystemExit(
                 "A cópia diverge da demonstração atual. Verifique escritas concorrentes."
             )
+        if source == "dashjus_test":
+            check_history(target)
         print(
-            f"{len(actual)} tabelas idênticas, 180 processos. Sessões, convites e limites vazios."
+            f"{len(actual)} tabelas idênticas, {count} processos. Sessões, convites e limites vazios."
         )
     finally:
         db("dropdb", "-U", "postgres", target)
@@ -125,4 +194,7 @@ def main():
 
 if __name__ == "__main__":
     os.umask(0o077)
-    main()
+    if sys.argv[1:] == ["--access-test"]:
+        verify_access()
+    else:
+        main()

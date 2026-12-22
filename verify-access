@@ -24,3 +24,8 @@ cd ../web
 curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8011/api/mode | grep -q '"locked":true'
 kill -0 "$api"
 DJ_ACCESS_TEST=1 node_modules/.bin/playwright test access.spec.ts
+kill "$api"
+wait "$api" || true
+unset api
+cd "$root"
+python scripts/backup_demo.py --access-test

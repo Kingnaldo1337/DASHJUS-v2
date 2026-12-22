@@ -340,3 +340,9 @@ web/src/useCaseSearch.ts, main.tsx, Support.tsx e style.css aplicam atraso de 25
 Passaram 39 testes Python, oito Vitest, 13 Playwright na demonstração, um Playwright protegido, build, Ruff e Oxlint. Comparativo de 180 processos e oito recortes aprovado. A restauração confirmou 14 tabelas idênticas, 180 processos e três tabelas transitórias vazias. npm audit e pip-audit no lock sem achados conhecidos. O ensaio local de indicadores teve p95 de 526 ms e as três repetições com 80 leituras cada tiveram 330, 298 e 331 ms. Há variação importante e não foi estabelecida meta institucional de desempenho. Persiste o aviso de depreciação do cliente HTTP de testes.
 
 Retomar com o ambiente atualizado conforme README e repetir ./dev test e ./dev. Próximos trabalhos incluem restaurar um banco descartável com lotes e conferências sintéticos preenchidos, validar o desempenho com volumes maiores, comparar fluxos operacionais com o legado e revisar permissões de consulta individual. A matriz de acesso institucional, titularidade municipal, retenção, validação de acessibilidade humana e homologação continuam pendentes. Não publicar ou conectar dados reais.
+
+## Recuperação com governança preenchida
+
+verify-access e scripts/backup_demo.py reutilizam o banco temporário do fluxo protegido, param o servidor e restauram em outro banco descartável com chave e cópia Fernet em memória. O teste exige marcadores de sessão e convite vencidos e contadores na origem, rejeita cópia truncada e confere a relação entre lote, parecer, auditoria e plano semanal no destino. Não grava o arquivo do teste protegido. README atualizado.
+
+Na retomada passaram os 39 testes Python. A jornada protegida passou no Chromium e a restauração confirmou 14 tabelas idênticas, 181 processos, um lote aceito, quatro duplicidades, uma revisão e estado transitório vazio. Conferida a remoção dos dois bancos de teste. O teste cobre dados e vínculos, sem recuperação de identidade em outro host.
