@@ -420,3 +420,31 @@ def test_chart_round_trips_and_empty_dimensions():
     exams = client.get("/api/metrics?demand=Exame").json()
     assert exams["components"] == exams["courts"] == {}
     assert exams["geography"] == {"Vila Aurora": 30}
+
+
+def test_manager_cases_are_paginated_and_scoped():
+    manager = login("gestor")
+    path = "/api/cases/search"
+    assert manager.get("/api/home").json()["claims"] == []
+    assert login("paciente").post(path, json={}).status_code == 403
+    assert manager.post(path, json={"city": 2}).status_code == 422
+    for invalid in [{"page": 0}, {"page": True}, {"query": "x" * 101}]:
+        assert manager.post(path, json=invalid).status_code == 422
+    seen = []
+    for page in range(1, 10):
+        result = manager.post(path, json={"page": page}).json()
+        assert result["total"] == 90 and len(result["items"]) == 10
+        seen.extend(r["id"] for r in result["items"])
+    assert sorted(seen) == [i for i in range(1, 181) if (i - 1) % 60 < 30]
+    assert manager.post(path, json={"page": 10}).status_code == 404
+    for term in ["%", "_", "#31", "' OR 1=1"]:
+        assert manager.post(path, json={"query": term}).json() == {
+            "total": 0,
+            "items": [],
+        }
+    assert manager.post(path, json={"query": "exAME c"}).json()["total"] == 30
+    assert manager.post(path, json={"query": "#121", "ids_only": True}).json() == {
+        "total": 1,
+        "items": [{"id": 121}],
+    }
+    assert login("gestor2").post(path, json={"query": "#121"}).json()["total"] == 0

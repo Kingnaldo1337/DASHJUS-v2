@@ -12,6 +12,7 @@ LIMITS = {
     "/api/exports/{kind}": ("export", 20),
     "/api/pdf/{claim}": ("pdf", 30),
     "/api/metrics": ("metrics", 120),
+    "/api/cases/search": ("cases", 180),
     "/api/accounts/{actor}/import": ("accounts", 30),
     "/api/accounts": ("accounts", 30),
     "/api/accounts/{actor}": ("accounts", 30),

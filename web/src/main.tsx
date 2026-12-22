@@ -1,3 +1,4 @@
+import { useCaseSearch } from "./useCaseSearch";
 import { ReviewPlan, type Plan } from "./ReviewPlan";
 import { Guide, Speak } from "./Guide";
 import { Import } from "./Import";
@@ -156,13 +157,20 @@ function Follow({ claims }: { claims: Claim[] }) {
     </>
   );
 }
-function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
+function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
   const [search, set] = useState("");
-  const filtered = claims.filter((x) =>
-    ("#" + x.id + " " + x.item + " " + x.outcome)
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
+  const [page, go] = useState(1);
+  const result = useCaseSearch("cases", !claims, search, page);
+  const filtered =
+    claims?.filter((x) =>
+      ("#" + x.id + " " + x.item + " " + x.outcome)
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+    ) ??
+    result?.data?.items ??
+    [];
+  const total = claims ? filtered.length : result?.data?.total;
+  const pages = Math.ceil((total ?? 0) / 10);
   return (
     <>
       {track && (
@@ -180,10 +188,45 @@ function Cases({ claims, track }: { claims: Claim[]; track: boolean }) {
         <input
           type="search"
           value={search}
-          onChange={(e) => set(e.target.value)}
+          maxLength={100}
+          onChange={(e) => {
+            set(e.target.value);
+            go(1);
+          }}
         />
       </label>
-      <output>{filtered.length} processo(s)</output>
+      {result?.error ? (
+        <p role="alert">{result.error}</p>
+      ) : (
+        <output>
+          {total === undefined
+            ? "Buscando processos…"
+            : total === 1
+              ? "1 processo"
+              : total + " processos"}
+        </output>
+      )}
+      {!claims && (pages > 1 || page > 1) && (
+        <div className="case-pages">
+          <button
+            className="sub"
+            disabled={page === 1}
+            onClick={() => go(page - 1)}
+          >
+            Anterior
+          </button>
+          <span aria-live="polite">
+            {pages ? `Página ${page} de ${pages}` : "…"}
+          </span>
+          <button
+            className="sub"
+            disabled={page >= pages}
+            onClick={() => go(page + 1)}
+          >
+            Próxima
+          </button>
+        </div>
+      )}
       {filtered.map((x) => (
         <article key={x.id}>
           <h2>
@@ -468,7 +511,7 @@ function App() {
         ) : !mgr || index === 1 || index === 2 ? (
           <Cases
             key={page}
-            claims={user.claims}
+            claims={mgr ? undefined : user.claims}
             track={page === "Andamento" || index === 0}
           />
         ) : (

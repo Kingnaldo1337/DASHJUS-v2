@@ -570,3 +570,15 @@ caption {
   min-width: 0;
   width: 100%;
 }
+.case-pages {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.75rem 0;
+}
+.case-pages button:disabled {
+  color: #47586c;
+  background: #e9eff5;
+  cursor: default;
+}

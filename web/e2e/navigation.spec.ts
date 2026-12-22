@@ -257,3 +257,62 @@ test("Mapa local e privacidade das condições clínicas", async ({ page }) => {
   await expect(panel.getByRole("listitem")).toHaveCount(2);
   expect(external).toEqual([]);
 });
+
+test("Consulta municipal sob demanda e paginada no celular", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/cases/search")) requests.push(r.url());
+  });
+  await page.goto("/");
+  await page.getByText("Portal do gestor").click();
+  await expect(
+    page.getByRole("heading", { name: "Tipos de demanda" }),
+  ).toBeVisible();
+  expect(requests).toEqual([]);
+  await page.getByRole("button", { name: "Processos", exact: true }).click();
+  await expect(page.getByText("Página 1 de 9")).toBeVisible();
+  const cases = page.locator("article");
+  await expect(cases).toHaveCount(10);
+  const title = await cases.first().getByRole("heading").innerText();
+  await page.getByRole("button", { name: "Próxima", exact: true }).click();
+  await expect(page.getByText("Página 2 de 9")).toBeVisible();
+  await expect(cases).toHaveCount(10);
+  await expect(cases.first().getByRole("heading")).not.toHaveText(title);
+  await page
+    .getByRole("searchbox")
+    .evaluate((el) =>
+      el.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+  await page.screenshot({ path: "/tmp/cases16.png", animations: "disabled" });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+  await page.getByRole("searchbox").fill("#31");
+  await expect(page.getByText("0 processos", { exact: true })).toBeVisible();
+  await expect(cases).toHaveCount(0);
+  await page.getByRole("searchbox").fill("Exame");
+  await expect(page.getByText("Página 1 de 3")).toBeVisible();
+  await page.getByRole("searchbox").fill("#121");
+  await expect(cases).toHaveCount(1);
+  await expect(cases.first()).toContainText("Processo #121");
+  await page
+    .getByRole("button", { name: "Ajuda e feedback", exact: true })
+    .click();
+  await page.getByLabel("Processo vinculado").fill("121");
+  await expect(page.locator("#case-options option")).toHaveCount(1);
+  await expect(page.locator("#case-options option")).toHaveAttribute(
+    "value",
+    "121",
+  );
+  expect(
+    requests.every((url) => url.endsWith("/api/cases/search")),
+  ).toBeTruthy();
+});

@@ -233,27 +233,65 @@ def timeline(row):
     ]
 
 
+CLAIM_FIELDS = "select k.id,filed,outcome,health,demand,item,urgent,injunction,days"
+CLAIM_ORDER = " order by last_event desc,k.id"
+
+
 @app.get("/api/home")
 def home(request: Request, u=Depends(user), c=Depends(db, scope="function")):
-    rows = (
-        c.execute(
-            text(
-                "select k.id,filed,outcome,health,demand,item,urgent,injunction,days"
-                + scope
-                + " order by last_event desc,k.id"
-            ),
-            params(u),
-        )
-        .mappings()
-        .all()
-    )
+    claims = []
+    if u.role == "paciente":
+        rows = c.execute(text(CLAIM_FIELDS + scope + CLAIM_ORDER), params(u)).mappings()
+        claims = [public_claim(r) for r in rows]
     return {
         "role": u.role,
         "expires": u.expires,
         "deadline": request.state.deadline,
         "city": u.name,
-        "claims": [public_claim(r) for r in rows],
+        "claims": claims,
     }
+
+
+class CaseSearch(BaseModel):
+    model_config = {"extra": "forbid", "strict": True}
+    query: str = Field(default="", max_length=100, pattern=r"^[^\x00]*$")
+    page: int = Field(default=1, ge=1, le=100000)
+    ids_only: bool = False
+
+
+@app.post("/api/cases/search")
+def search_cases(data: CaseSearch, u=Depends(user), c=Depends(db, scope="function")):
+    if u.role != "gestor":
+        raise HTTPException(403)
+    # Mantém a busca literal sem interpretar curingas ou expor o termo na URL.
+    match = (
+        " and strpos(lower(concat('#',k.id,' ',item,' ',outcome)),lower(:query)) > 0"
+    )
+    fields = "select k.id" if data.ids_only else CLAIM_FIELDS
+    sql = (
+        fields
+        + ",count(*) over() as matches"
+        + scope
+        + match
+        + CLAIM_ORDER
+        + " limit 10 offset :offset"
+    )
+    rows = (
+        c.execute(
+            text(sql),
+            {**params(u), "query": data.query, "offset": (data.page - 1) * 10},
+        )
+        .mappings()
+        .all()
+    )
+    if data.page > 1 and not rows:
+        raise HTTPException(404)
+    items = []
+    for row in rows:
+        fields = dict(row)
+        fields.pop("matches")
+        items.append(fields if data.ids_only else public_claim(fields))
+    return {"total": rows[0]["matches"] if rows else 0, "items": items}
 
 
 def analytic_scope(filters, u):

@@ -44,3 +44,9 @@ Essas cotas não evitam ataques volumétricos, requisições anônimas, inferên
 O município vem da sessão autenticada. A API recusa campos administrativos extras nos comandos de conta. Concessões e revogações geram eventos com o identificador interno do alvo. A importação confirma a autorização no banco sob bloqueio compartilhado da conta antes de gravar o lote. Se uma carga já detém o bloqueio, a revogação aguarda o fim dessa transação. Ela não desfaz lotes aceitos anteriormente.
 
 Essas atribuições cobrem somente a simulação. A possibilidade de consultar processos individuais e responder a relatos como gestor ainda depende de validação institucional de necessidade e finalidade.
+
+## Consulta operacional sob demanda
+
+Ao autenticar o gestor, /api/home entrega perfil, município e prazos da sessão com lista de processos vazia. Processos e Andamento usam POST /api/cases/search. O corpo aceita query (texto literal de até 100 caracteres), page (a partir de 1) e ids_only (booleano). O município é o da sessão, aplicado pelo servidor antes da busca, da contagem e da paginação. A ordenação usa última movimentação e número. Há dez registros por página. O formulário de relatos do gestor pede apenas sugestões de números quando há digitação. Pacientes continuam vendo a sua lista vinculada, sem acesso à busca municipal.
+
+As consultas de processos e sugestões compartilham a cota local de 180 tentativas por conta em cinco minutos no modo protegido. O termo fica fora da URL. Não registrar o corpo em logs ou telemetria. Essa redução de transferência não impede um gestor de consultar as páginas sucessivamente. A necessidade de acesso nominal por atribuição e a autorização para consultar relatórios individuais precisam de definição institucional.

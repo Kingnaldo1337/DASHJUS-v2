@@ -1,3 +1,4 @@
+import { useCaseSearch } from "./useCaseSearch";
 import { useEffect, useState } from "react";
 import { GLOSSARY, SUS_QUESTIONS } from "./content";
 import { api, type Profile } from "./client";
@@ -10,6 +11,12 @@ type Ticket = {
   claim_id: number | null;
 };
 export function Support({ profile }: { profile: Profile }) {
+  const [number, setNumber] = useState("");
+  const suggestions = useCaseSearch(
+    "ids",
+    profile.role === "gestor" && !!number,
+    "#" + number,
+  );
   const [items, set] = useState<Ticket[]>([]);
   const [message, notify] = useState("");
   const [score, result] = useState<number>();
@@ -65,6 +72,7 @@ export function Support({ profile }: { profile: Profile }) {
             })
               .then(() => {
                 form.reset();
+                setNumber("");
                 refresh();
                 notify("Relato recebido.");
               })
@@ -87,14 +95,40 @@ export function Support({ profile }: { profile: Profile }) {
           </label>
           <label>
             Processo vinculado
-            <select name="claim_id">
-              <option value="">Nenhum</option>
-              {profile.claims.map((x) => (
-                <option key={x.id} value={x.id}>
-                  #{x.id}
-                </option>
-              ))}
-            </select>
+            {profile.role === "gestor" ? (
+              <>
+                <input
+                  type="text"
+                  name="claim_id"
+                  value={number}
+                  onChange={(e) => setNumber(e.target.value)}
+                  inputMode="numeric"
+                  pattern="[1-9][0-9]{0,5}"
+                  maxLength={6}
+                  list="case-options"
+                  placeholder="Número do processo (opcional)"
+                />
+                <datalist id="case-options">
+                  {suggestions?.data?.items.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      Processo #{x.id}
+                    </option>
+                  ))}
+                </datalist>
+                {suggestions?.error && (
+                  <span role="alert">{suggestions.error}</span>
+                )}
+              </>
+            ) : (
+              <select name="claim_id">
+                <option value="">Nenhum</option>
+                {profile.claims.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    #{x.id}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
           <label>
             Descrição fictícia
