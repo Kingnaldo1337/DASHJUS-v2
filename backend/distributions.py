@@ -44,20 +44,25 @@ def distributions(conn, where, args):
         ),
         args,
     ).all()
-    profile = conn.execute(
-        text(
-            "select distinct patient,p.sex,p.sus_only,p.disability,p.rare,p.low_income"
-            + where
-        ),
-        args,
-    ).all()
-    social = {}
-    for field in ("sex", "sus_only", "disability", "rare", "low_income"):
-        values = [getattr(person, field) for person in profile]
-        target = "Feminino" if field == "sex" else True
-        n = values.count(target)
-        # Não interpretar dados ausentes como resposta negativa.
-        social[field] = n if None not in values and min(n, count - n) >= 5 else None
+    # Trazer somente totais. Campos ausentes não são respostas negativas.
+    indicators = {
+        "sex": "p.sex='Feminino'",
+        "sus_only": "p.sus_only",
+        "disability": "p.disability",
+        "rare": "p.rare",
+        "low_income": "p.low_income",
+    }
+    columns = [
+        f"case when bool_and(({expr}) is not null) then count(distinct patient) filter(where {expr}) end as {key}"
+        for key, expr in indicators.items()
+    ]
+    profile = (
+        conn.execute(text("select " + ",".join(columns) + where), args).mappings().one()
+    )
+    social = {
+        field: n if n is not None and min(n, count - n) >= 5 else None
+        for field, n in profile.items()
+    }
     return {
         "social": social,
         "idade_media": float(sum(row[3] for row in bands) / count) if count else None,
@@ -113,46 +118,43 @@ def protect_cards(conn, where, args, data):
 
 def chart_series(conn, where, args):
     """Aplica o escopo uma vez e mantém a supressão independente por dimensão."""
+    # A lista fechada define os únicos identificadores usados no SQL.
+    dimensions = {
+        "months": "month",
+        "results": "outcome",
+        "justiceStages": "justice_stage",
+        "careStages": "care_stage",
+        "courts": "jurisdiction",
+        "components": "component",
+        "items": "item",
+        "demands": "demand",
+        "sex": "sex",
+        "ages": "decade",
+    }
+    sums = {"months": "monthlyCost", "demands": "demandCost"}
+    # Agregar antes da união evita ordenar dez cópias de cada processo juntas.
+    series = []
+    for key, column in dimensions.items():
+        amount = "sum(cost)" if key in sums else "null::numeric"
+        series.append(
+            f"select '{key}' as dimension, {column} as label,count(*),"
+            f"count(distinct patient),{amount} from cohort "
+            f"where {column} is not null group by {column}"
+        )
     sql = (
         """
-        with cohort as (
+        with cohort as materialized (
             select patient,cost,to_char(filed,'YYYY-MM') as month,
                    outcome,pr.justice_stage,pr.care_stage,t.jurisdiction,t.component,
                    item,demand,coalesce(p.sex,'Não informado') as sex,
                    (age/10*10)::text as decade
-    """
+        """
         + where
-        + """
-        )
-        select dimension,label,count(*),count(distinct patient),sum(cost)
-        from cohort cross join lateral (values
-            ('months',month), ('results',outcome),
-            ('justiceStages',justice_stage), ('careStages',care_stage),
-            ('courts',jurisdiction), ('components',component),
-            ('items',item), ('demands',demand), ('sex',sex), ('ages',decade)
-        ) as series(dimension,label)
-        where label is not null
-        group by dimension,label order by dimension,label
-    """
+        + ") "
+        + " union all ".join(series)
+        + " order by dimension,label"
     )
-    groups = {
-        key: []
-        for key in (
-            "months",
-            "results",
-            "justiceStages",
-            "careStages",
-            "courts",
-            "components",
-            "items",
-            "demands",
-            "sex",
-            "ages",
-            "monthlyCost",
-            "demandCost",
-        )
-    }
-    sums = {"months": "monthlyCost", "demands": "demandCost"}
+    groups = {key: [] for key in (*dimensions, *sums.values())}
     for key, label, cases, people, amount in conn.execute(text(sql), args):
         value = people if key in ("ages", "sex") else cases
         groups[key].append((label, value, people))

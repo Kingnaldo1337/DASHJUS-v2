@@ -448,3 +448,20 @@ def test_manager_cases_are_paginated_and_scoped():
         "items": [{"id": 121}],
     }
     assert login("gestor2").post(path, json={"query": "#121"}).json()["total"] == 0
+
+
+def test_missing_social_fields_are_not_negative_answers(monkeypatch):
+    from api import db
+    from database import engine
+
+    client = login("gestor")
+    with engine.connect() as conn:
+        monkeypatch.setitem(app.dependency_overrides, db, lambda: conn)
+        conn.exec_driver_sql("update person set sex=null, sus_only=null where id=1")
+        partial = client.get("/api/metrics").json()
+        assert partial["social"]["sex"] is None
+        assert partial["social"]["sus_only"] is None
+        assert partial["social"]["low_income"] == 12
+        assert "Não informado" not in partial["sex"]
+        assert client.get("/api/metrics?min_age=20").json()["social"]["sus_only"] == 17
+        conn.rollback()

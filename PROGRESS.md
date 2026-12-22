@@ -350,3 +350,9 @@ Na retomada passaram os 39 testes Python. A jornada protegida passou no Chromium
 ## Ensaio de volume
 
 dev, backend/volume_check.py e README implementam ./dev volume para leituras em PostgreSQL descartável com 18.000 processos sintéticos e 6.000 pessoas. Só a amostra de teste é expandida. Validam-se totais, custos e escopo antes de relatar tempos. O p95 local inicial em 20 consultas com quatro trabalhadores foi 1.287 ms para o painel e 491 ms para o filtro Exame. Na leitura individual instrumentada a consulta das séries levou 191,9 ms e foi a mais cara. Próximo passo é reduzir o volume intermediário das séries sem alterar as regras de supressão. Também passou a restauração da demonstração normal com 14 tabelas e 180 processos.
+
+## Séries e privacidade em volume
+
+backend/distributions.py materializa apenas o recorte autorizado, agrega por dimensão e une resultados reduzidos. Os indicadores sociais agora retornam totais do PostgreSQL, sem transferir perfis individuais para o cálculo Python. backend/test_api.py verifica ausência de resposta, privacidade e filtros. Ruff e 40 testes aprovados. O JSON ordenado de 22 recortes coincidiu antes e depois, com 13 comandos SQL na leitura completa.
+
+Três rodadas de ./dev volume por versão no mesmo ambiente. Mediana dos p95 do painel de 1.332 para 870 ms e do filtro de 507 para 340 ms. A consulta SQL das séries teve mediana de 175,2 e 102,3 ms nas leituras instrumentadas. Uma rodada nova teve p95 de 1.671 ms no painel, acima das anteriores. A variabilidade exige mais observações antes de definir capacidade. A busca não foi alterada nesta etapa.
