@@ -3,7 +3,7 @@ Nova arquitetura web da plataforma DASHJUS.
 
 ## Desenvolvimento local
 
-Demonstração exclusiva com dados sintéticos. Requer Python 3.12, Node 24 LTS, Docker Compose, OpenSSL, Bash e Chromium em /usr/bin/chromium. Execute na raiz.
+Demonstração exclusiva com dados sintéticos. Requer Python 3.12, Node 24 LTS, Docker Compose, OpenSSL, Bash, flock (util-linux) e Chromium em /usr/bin/chromium. Execute na raiz.
 
 ```bash
 python3.12 -m venv .venv
@@ -35,6 +35,8 @@ npm --prefix web audit
 ./verify-restore
 ./verify-access
 ```
+
+Os comandos `./dev test`, `./dev volume` e `./verify-access` compartilham o PostgreSQL descartável dashjus_test. O flock no diretório do repositório faz cada comando aguardar o anterior até a limpeza. A exclusão vale para esta cópia local. Evite usar outras cópias com o mesmo projeto Docker simultaneamente. A comparação de backup da demonstração exige que as gravações no navegador tenham terminado.
 
 Execute o E2E em modo de demonstração. Para parar o banco mantendo o volume, execute `DJ_PASSWORD=$(cat .env.demo) docker compose stop`.
 

@@ -374,3 +374,9 @@ Restauração protegida com 181 processos aprovada. A primeira comparação da d
 scripts/backup_demo.py agora calcula os totais e resumos das 14 tabelas em uma única instrução por banco. O teste continua exigindo ausência de gravações entre a cópia e a conferência. A cópia anterior foi rejeitada com divergência em audit e ticket, compatível com a criação de relato durante a suíte. A mensagem indica apenas as tabelas. Ruff, ./verify-restore e ./verify-access passaram novamente com 180 e 181 processos respectivamente.
 
 Para retomar, seguir README e rodar ./dev test, ./dev volume e ./verify-access em sequência. Com ./dev ativo, executar as jornadas web antes de ./verify-restore. Priorizar comparação das próximas ações do paciente e revisão visual das demais telas, incluindo navegação móvel. Prosseguir com análise de inferência nos filtros e homologação isolada quando houver infraestrutura e autorização. Permanecem pendentes validação humana de acessibilidade e regras institucionais. Nenhum dado real ou publicação em produção.
+
+## Coordenação das verificações com PostgreSQL
+
+Uma segunda execução de ./dev test iniciada antes da limpeza da primeira encontrou dashjus_test ainda existente. dev e verify-access agora adquirem o mesmo bloqueio flock no diretório do repositório antes de usar o banco descartável. README.md descreve a dependência e o limite por cópia local. Nenhum banco pré-existente é removido para obter o bloqueio.
+
+Validação com três comandos iniciados com um segundo de intervalo. Passaram em sequência 44 testes Python, ensaio com 18 mil processos e jornada protegida com segundo fator e restauração de 181 processos em 14 tabelas. O ensaio de volume teve p95 de 1.306 ms para painel, 893 ms para filtro e 139 ms para busca durante outros testes de navegador. Manter a restauração da demonstração fora da janela de escrita.

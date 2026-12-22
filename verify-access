@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
+exec 9<.
+flock -x 9
 source .venv/bin/activate
 npm --prefix web run build
 export DJ_PASSWORD=$(cat .env.demo)

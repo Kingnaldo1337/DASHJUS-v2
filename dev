@@ -9,7 +9,11 @@ if [[ ${1:-} == invite ]]; then
   [[ ${2:-} =~ ^[a-z][a-z0-9]{3,31}$ ]] || { echo "Identificador inválido"; exit 2; }
   export DJ_MODE=protected
 fi
-if [[ ${1:-} == test || ${1:-} == volume ]]; then export DJ_MODE=demo; fi
+if [[ ${1:-} == test || ${1:-} == volume ]]; then
+  exec 9<.
+  flock -x 9
+  export DJ_MODE=demo
+fi
 case "$DJ_MODE" in
   protected)
     export COMPOSE_PROJECT_NAME=dashjus-protected DJ_DB_PORT=55434 DJ_PROTECTED=1
