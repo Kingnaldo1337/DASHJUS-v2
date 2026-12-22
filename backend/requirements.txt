@@ -3,7 +3,7 @@ uvicorn
 sqlalchemy
 alembic
 psycopg[binary]
-reportlab
+pydyf
 argon2-cffi
 pyotp
 httpx

@@ -322,3 +322,11 @@ Aprovados 36 testes em PostgreSQL, oito Vitest, 12 Playwright na demonstração,
 ## Regressão de relógio no MFA
 
 Durante a validação da troca do gerador de relatórios, test_mfa falhou uma vez com 401 na ativação. O teste dependia do instante real entre a geração do código e a conferência e simulava um novo período diminuindo last_step no banco. A passagem de janela é uma causa possível, sem confirmação do instante da falha. backend/test_api.py agora fixa o relógio de validação apenas nos testes e avança um segundo de 23:59:59 para 00:00:00. Mantida a verificação de rejeição por repetição. O código da autenticação não mudou. A nova execução passou em 38 testes, incluindo os dois novos de PDF.
+
+## PDF textual e auditoria de dependências
+
+backend/summary_pdf.py e tracking.py usam pydyf 0.13.0. Removidos ReportLab e Pillow dos requisitos, do lock e do ambiente virtual local. A dependência de imagens trazia CVE-2026-137940 e o resumo só precisa de texto e formas. pip check, pip-audit no lock e npm audit voltaram a passar sem achados. README explica a instalação limpa e os limites de caracteres. O relatório ainda não tem marcação estrutural PDF/UA.
+
+O texto extraído com pdftotext, normalizando espaços, coincidiu nos 180 resumos antes e depois. Revisada a imagem do processo sintético 121 e das três páginas de teste. Na primeira execução do novo teste, 65 linhas couberam em duas páginas e o formato compacto do PDF não tinha quebra de linha após /Page. backend/test_summary_pdf.py agora usa 80 linhas, verifica a fronteira da palavra e confirma todas as linhas extraídas na ordem. Poppler incluído em .github/workflows/test.yml, execução remota não confirmada. Aprovados 38 testes em PostgreSQL, 12 jornadas demo e uma protegida no Chromium, comparativo em oito recortes e Ruff.
+
+Na revisão de minimização, identificado que /api/home envia ao gestor os processos do município mesmo ao abrir apenas indicadores. Próxima tarefa é separar busca operacional e paginar na API, mantendo o acesso dos pacientes restrito aos próprios processos.

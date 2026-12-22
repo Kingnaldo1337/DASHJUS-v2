@@ -79,3 +79,9 @@ Para um lote aceito, o administrador abre **Conferir lote**, registra o resultad
 Em Gestão interna do ambiente protegido, o administrador municipal pode escolher uma equipe fictícia e um intervalo de 0 a 365 dias em **Configurar revisão**. Outros gestores do município têm acesso de consulta. Zero desativa a previsão. Com um intervalo positivo e ao menos um lote aceito, o painel soma os dias à data local da última importação bem-sucedida em America/Fortaleza. Tentativas rejeitadas e notas de conferência não deslocam a previsão. A configuração não dispara importações ou mensagens e não altera a referência judicial sintética de 31/12/2025.
 
 Se outra sessão salvar primeiro, reabra Gestão interna para consultar a versão atual antes de editar. A operação é auditada. Não insira nomes pessoais ou informações clínicas.
+
+### Resumo individual em PDF
+
+Em instalações anteriores à troca de ReportLab por pydyf, use um ambiente virtual novo com os arquivos de dependências atuais. Instalar por cima de um ambiente antigo pode deixar o Pillow anterior instalado. Instale também Poppler (`poppler-utils` em Debian ou Ubuntu) para a verificação de texto do PDF com `pdftotext`. O serviço gera os resumos sem ferramentas de sistema externas.
+
+Os textos do resumo são gerados pelo servidor para a amostra sintética em português. O documento usa Helvetica padrão e WinAnsi. O suporte a outros alfabetos, fontes incorporadas e validação PDF/UA continua pendente.

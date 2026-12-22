@@ -115,32 +115,9 @@ def guidance(row):
 
 
 def render_summary(row, events):
-    from io import BytesIO
+    from summary_pdf import render
 
-    from reportlab.lib.utils import simpleSplit
-    from reportlab.pdfgen.canvas import Canvas
-
-    buf = BytesIO()
-    doc = Canvas(buf, pagesize=(595, 842))
-    doc.setTitle("DASHJUS - Resumo sintético")
     info = guidance(row)
-
-    def header():
-        doc.setFillColor("#102F56")
-        doc.rect(0, 748, 595, 94, fill=1, stroke=0)
-        doc.setFillColor("white")
-        doc.setFont("Helvetica-Bold", 21)
-        doc.drawString(40, 793, "DASHJUS   |   Meu acompanhamento")
-        doc.setFont("Helvetica", 11)
-        doc.drawString(
-            40, 770, "Simulação com dados sintéticos   /   Referência 31/12/2025"
-        )
-        doc.setFillColor("#102F56")
-        doc.drawString(40, 30, "Sem validade clínica ou jurídica.")
-        doc.drawRightString(552, 30, str(doc.getPageNumber()))
-
-    header()
-    y = 712
     sections = [
         (
             f"Processo #{row['id']} - {row['item']}",
@@ -171,26 +148,7 @@ def render_summary(row, events):
             [f"{r['at']:%d/%m/%Y}   {r['track']}   {r['description']}" for r in events],
         ),
     ]
-    for title, lines in sections:
-        if y < 110:
-            doc.showPage()
-            header()
-            y = 712
-        doc.setFont("Helvetica-Bold", 15)
-        doc.drawString(40, y, title)
-        y -= 25
-        for line in lines:
-            for part in simpleSplit(line, "Helvetica", 12, 510):
-                if y < 65:
-                    doc.showPage()
-                    header()
-                    y = 712
-                doc.setFont("Helvetica", 12)
-                doc.drawString(40, y, part)
-                y -= 20
-        y -= 16
-    doc.save()
-    return buf.getvalue()
+    return render(sections)
 
 
 def project(c, rows):
