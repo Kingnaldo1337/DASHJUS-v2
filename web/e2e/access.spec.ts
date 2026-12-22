@@ -74,8 +74,47 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   await page.getByLabel("Planilha sintética").setInputFiles(path);
   await page.getByText("Importar lote").click();
   await expect(page.getByText(/Registros importados: 1/)).toBeVisible();
+  const history = page.getByRole("region", {
+    name: "Histórico de importações",
+  });
+  await expect(history.getByText("Conferência pendente")).toBeVisible();
+  await history.getByText("Conferir lote").click();
+  const review = history.getByLabel("Resultado da conferência");
+  await review.fill("Amostra sintética verificada.");
+  await history.getByLabel(/Conferi a origem/).check();
+  await history.evaluate((el) =>
+    el.scrollIntoView({ behavior: "instant", block: "start" }),
+  );
+  await history.screenshot({
+    path: "/tmp/batch14.png",
+    animations: "disabled",
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+  await history.getByRole("button", { name: "Registrar conferência" }).click();
+  await expect(history.getByText("Conferência registrada.")).toBeVisible();
+  await expect(
+    history.getByText("Amostra sintética verificada."),
+  ).toBeVisible();
   await page.getByText("Importar lote").click();
   await expect(page.getByText(/duplicidade/)).toBeVisible();
+  await expect(history.getByRole("listitem")).toHaveCount(2);
+  await expect(history.getByRole("listitem").first()).toContainText(
+    "Processo duplicado",
+  );
+  await expect(
+    history.getByText("Amostra sintética verificada."),
+  ).toBeVisible();
+  await history.screenshot({
+    path: "/tmp/batch14done.png",
+    animations: "disabled",
+  });
   for (let attempt = 3; attempt <= 6; attempt++) {
     const response = page.waitForResponse(
       (r) =>
@@ -85,6 +124,7 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
     expect((await response).status()).toBe(attempt === 6 ? 429 : 409);
   }
   await expect(page.getByText(/Limite atingido/)).toBeVisible();
+  await expect(history.getByRole("listitem")).toHaveCount(5);
   await page.getByText("Sair").click();
   await expect(page.getByText("Entrar com verificação")).toBeVisible();
 });

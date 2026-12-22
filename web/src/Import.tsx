@@ -1,6 +1,8 @@
+import { BatchHistory } from "./BatchHistory";
 import { sessionDeadline, RateLimitError } from "./client";
 import { useState } from "react";
-export function Import() {
+export function Import({ admin }: { admin: boolean }) {
+  const [version, refresh] = useState(0);
   const [message, set] = useState("");
   const [busy, pending] = useState(false);
   return (
@@ -39,6 +41,7 @@ export function Import() {
               set(new RateLimitError(r).message);
               return;
             }
+            if ([201, 403, 409, 422].includes(r.status)) refresh((v) => v + 1);
             if (!r.ok) {
               set(
                 r.status === 409
@@ -68,6 +71,7 @@ export function Import() {
         <button disabled={busy}>Importar lote</button>
       </form>
       <output>{message}</output>
+      <BatchHistory key={version} admin={admin} />
     </section>
   );
 }

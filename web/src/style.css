@@ -503,3 +503,51 @@ caption {
 .account-row button {
   margin-block: 0.25rem;
 }
+.batch-history {
+  margin-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.batch-history ol {
+  padding: 0;
+  list-style: none;
+}
+.batch-history li {
+  margin-block: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #dbe7ef;
+  border-radius: 12px;
+  background: #f5f9fd;
+}
+.batch-history li p {
+  margin: 0.5rem 0 0;
+}
+.batch-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.batch-header time {
+  font-size: 0.88rem;
+}
+.batch-history form {
+  margin: 0.75rem 0 0;
+  padding: 0.85rem;
+}
+.review-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.review-check input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+}
+.review-note {
+  white-space: pre-wrap;
+  border-left: 3px solid #087f8c;
+  padding-left: 0.75rem;
+}

@@ -293,7 +293,7 @@ function Admin() {
         </>
       )}
       {data?.editable && <Accounts accounts={data.accounts} reload={reload} />}
-      {data?.canImport && <Import />}
+      {data?.canImport && <Import admin={data.editable} />}
       <h2>
         Avaliação média ·{" "}
         {data?.rating ? Number(data.rating).toFixed(1) : "Sem avaliações"}
