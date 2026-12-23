@@ -17,6 +17,9 @@
 **/__pycache__
 backend/test_*.py
 backend/browser_check.py
+backend/load_check.py
+backend/volume_check.py
+backend/compare_reference.py
 web/node_modules
 web/dist
 web/test-results

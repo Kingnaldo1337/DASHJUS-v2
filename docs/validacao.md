@@ -17,8 +17,14 @@ Cada verificação exige dados fictícios e a mesma revisão da aplicação. As 
 ## Comparação manual
 
 1. Use a mesma data de referência e a mesma coorte nos dois sistemas. Registre versão, filtros, totais, numeradores, denominadores e resultados ausentes.
-2. Confira as telas em 390 e 1440 pixels. Avalie teclado, foco, ampliação, contraste, leitores de tela, redundância textual dos gráficos e navegação sem mouse.
+2. Confira as telas em 320, 390 e 1440 pixels. Expanda o menu, navegue com Tab, feche com Escape e confirme a volta do foco. Repita com texto ampliado. Avalie teclado, foco, ampliação, contraste, leitores de tela, redundância textual dos gráficos e navegação sem mouse.
 3. Cruze dois municípios e dois pacientes fictícios. A troca de perfil deve invalidar a sessão anterior. Consulte PDF e histórico de um processo fora do vínculo e confirme a recusa.
 4. Veja em separado a lista operacional e os agregados. Se uma única célula tiver menos de cinco pessoas distintas, outra célula deve ficar oculta. Não registrar dados sensíveis em capturas.
 5. Valide custos com a fonte e a autoridade responsável antes de qualquer interpretação. Simulações de responsabilidade e competência não constituem orientação jurídica.
 6. Registre a evidência no PROGRESS.md. Mantenha a homologação separada da demonstração e não use o script de desenvolvimento como infraestrutura de produção.
+
+## Validação da imagem local
+
+Com a aplicação de desenvolvimento parada, execute ./stack, depois DJ_STACK=1 npm --prefix web run e2e e DJ_STACK=1 .venv/bin/python backend/load_check.py. Execute ./verify-restore quando acabarem as gravações. A página inicial do contêiner deve restringir scripts à própria origem e impedir incorporação em quadros. security.spec.ts verifica essas diretivas, a resposta 401 sem sessão e os cabeçalhos de privacidade em respostas de sucesso e de erro. A política da página empacotada é verificada somente com DJ_STACK=1. Inspecione também o usuário sem privilégios, o sistema de arquivos somente leitura e a ausência dos utilitários de carga e comparação na imagem.
+
+Os tempos são locais, com amostra sintética. Repita as medições sem compilação nem testes concorrentes antes de comparar versões. A amostra de 80 leituras não estima capacidade institucional.

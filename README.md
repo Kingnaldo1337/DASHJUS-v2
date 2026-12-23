@@ -48,7 +48,7 @@ Execute os testes em série. Tanto `./dev test` quanto `./verify-access` criam u
 
 Em Linux com Docker Compose e BuildKit, use `./stack` para compilar o cliente, executar Alembic, inserir a amostra e servir React e FastAPI na porta local 8080. O perfil full reutiliza o banco sintético da execução local. Use apenas um modo por vez. O build utiliza o conjunto de autoridades certificadoras do sistema se disponível, montado somente durante a instalação. A aplicação roda sem privilégios e com sistema de arquivos somente leitura.
 
-Teste o contêiner com `DJ_STACK=1 npm --prefix web run e2e` após instalar as dependências de teste na máquina. Encerre com `./stack stop` (também interrompe o banco local). Este perfil é exclusivo de demonstração. Leia [limites e revisão de privacidade](docs/privacidade.md).
+Teste o contêiner com `DJ_STACK=1 npm --prefix web run e2e` após instalar as dependências de teste na máquina. Em seguida, execute `DJ_STACK=1 .venv/bin/python backend/load_check.py` para medir a porta 8080. Sem DJ_STACK, o ensaio usa a porta de desenvolvimento 8000. Os dois destinos ficam restritos a loopback e exigem a demonstração aberta. Encerre com `./stack stop` (também interrompe o banco local). Este perfil é exclusivo de demonstração. Leia [limites e revisão de privacidade](docs/privacidade.md).
 
 Use `DJ_MODE=protected ./dev stop` para encerrar o banco protegido. Cada projeto Compose tem seu próprio volume. As credenciais e sessões de um modo não dão acesso ao outro. A máquina atual deve permanecer restrita ao desenvolvimento sintético.
 

@@ -1,5 +1,6 @@
 """Ensaio local simples. Execute somente com a demonstração sintética."""
 
+import os
 from concurrent.futures import ThreadPoolExecutor
 from statistics import quantiles
 from time import perf_counter
@@ -16,12 +17,18 @@ def read(client):
 
 
 if __name__ == "__main__":
+    port = 8080 if os.getenv("DJ_STACK") == "1" else 8000
     with httpx.Client(
-        base_url="http://127.0.0.1:8000",
+        base_url=f"http://127.0.0.1:{port}",
         trust_env=False,
         headers={"X-Dashjus": "1"},
         timeout=15,
     ) as client:
+        mode = client.get("/api/mode")
+        mode.raise_for_status()
+        if mode.json().get("locked") is not False:
+            raise SystemExit("Ensaio permitido somente na demonstração local.")
+        print(f"Demonstração local na porta {port}")
         client.post("/api/demo/gestor").raise_for_status()
         try:
             with ThreadPoolExecutor(max_workers=8) as pool:
