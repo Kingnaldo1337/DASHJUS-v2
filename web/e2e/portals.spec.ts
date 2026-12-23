@@ -38,6 +38,23 @@ for (const width of [390, 1440]) {
     await page.getByRole("combobox").selectOption("121");
     await expect(page.getByText("Atendimento atrasado")).toBeVisible();
     await expect(page.getByText(/Prazo vencido/)).toBeVisible();
+    const health = page
+      .locator("article")
+      .filter({ hasText: "Atendimento atrasado" });
+    await expect(health).toContainText(
+      "Próxima etapa prevista na Saúde · Realização da cirurgia",
+    );
+    await expect(health).toContainText(
+      "A previsão não confirma o atendimento.",
+    );
+    await expect(
+      page.getByText(/Próximo passo na Justiça · Acompanhar eventual recurso/),
+    ).toBeVisible();
+    await health.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: "/tmp/steps17-" + width + ".png",
+      animations: "disabled",
+    });
     const accessibility = await new AxeBuilder({ page }).analyze();
     expect(accessibility.violations.map((v) => v.id)).toEqual([]);
     await page.screenshot({ path: "/tmp/patient" + width + ".png" });

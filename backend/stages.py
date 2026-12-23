@@ -42,3 +42,20 @@ GENERAL_HEALTH_STAGES = (
     "Paciente comunicado",
     "Tratamento ou procedimento realizado",
 )
+
+# O legado nomeia marcos já atingidos. Para previsões, evitar sugerir conclusão.
+FORECAST_LABELS = {
+    "Estoque verificado": "Verificação do estoque",
+    "Produto recebido": "Recebimento do produto",
+    "Disponível para dispensação": "Disponibilização para retirada",
+    "Paciente comunicado": "Comunicação ao paciente",
+    "Medicamento entregue": "Entrega do medicamento",
+    "Hospital definido": "Definição do hospital",
+    "Cirurgia autorizada": "Autorização da cirurgia",
+    "Cirurgia agendada": "Agendamento da cirurgia",
+    "Paciente convocado": "Convocação do paciente",
+    "Cirurgia realizada": "Realização da cirurgia",
+    "Regulação ou disponibilidade verificada": "Verificação da regulação ou disponibilidade",
+    "Serviço ou item disponibilizado": "Disponibilização do serviço ou item",
+    "Tratamento ou procedimento realizado": "Realização do tratamento ou procedimento",
+}

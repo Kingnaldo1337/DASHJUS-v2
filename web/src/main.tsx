@@ -119,11 +119,14 @@ function Follow({ claims }: { claims: Claim[] }) {
         <article>
           <Scale /> Justiça<strong>{row.court}</strong>
           <p>{row.judicial_stage}</p>
+          <p>Próximo passo na Justiça · {row.judicial_next}</p>
           <p>Uma decisão favorável não confirma o atendimento.</p>
         </article>
         <article>
           <HeartPulse /> Saúde<strong>{row.health}</strong>
           {row.health_stage !== row.health && <p>{row.health_stage}</p>}
+          <p>Próxima etapa prevista na Saúde · {row.health_forecast}</p>
+          <small>A previsão não confirma o atendimento.</small>
           <p>Referência da simulação · 31/12/2025</p>
         </article>
       </div>
@@ -293,6 +296,10 @@ function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
                 {x.notice?.split("-").reverse().join("/") ?? "Sem registro"} ·
                 Prazo simulado ·{" "}
                 {x.deadline?.split("-").reverse().join("/") ?? "Sem registro"}
+              </p>
+              <p>
+                Próxima etapa prevista ·{" "}
+                {x.started ? x.health_forecast : x.next_stage}
               </p>
               <p>{x.next}</p>
             </>

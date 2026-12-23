@@ -6,6 +6,7 @@ from zlib import crc32
 
 from prevention import triage
 from stages import (
+    FORECAST_LABELS,
     GENERAL_HEALTH_STAGES,
     JUDICIAL_STAGES,
     MEDICINE_STAGES,
@@ -85,6 +86,20 @@ def guidance(row):
         if decision
         else "Aguardando ordem favorável"
     )
+    if ended:
+        judicial_next = "Acompanhar eventual recurso e trânsito em julgado"
+    elif row["urgent"] and not granted:
+        judicial_next = "Aguardar análise do pedido urgente"
+    else:
+        judicial_next = "Acompanhar próxima decisão judicial"
+    if done:
+        health_next = "Manter acompanhamento assistencial"
+    elif step:
+        health_next = stages[step]
+    elif denied:
+        health_next = "Consultar representante jurídico sobre a decisão e as opções de atendimento"
+    else:
+        health_next = "Acompanhar decisão e eventual intimação do órgão de saúde"
     if denied:
         action = "Converse com seu advogado ou com a Defensoria."
     elif done and row["demand"] == "Medicamento":
@@ -117,6 +132,10 @@ def guidance(row):
         else "Aguardando decisão",
         "health": "Atendimento atrasado" if late else stage,
         "next": action,
+        "judicial_next": judicial_next,
+        "health_next": health_next,
+        "health_forecast": FORECAST_LABELS.get(health_next, health_next),
+        "next_stage": health_next if step else judicial_next,
         "deadline": deadline,
         "late": late,
         "phase": phase,
@@ -154,6 +173,9 @@ def render_summary(row, events):
             "Próximo passo",
             [
                 info["next"],
+                "Próximo passo na Justiça - " + info["judicial_next"],
+                "Próxima etapa prevista na Saúde - " + info["health_forecast"],
+                "A previsão não confirma o atendimento.",
                 "Prazo simulado: "
                 + (
                     info["deadline"].strftime("%d/%m/%Y")

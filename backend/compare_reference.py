@@ -86,6 +86,9 @@ def compare():
             "notice": "data_intimacao",
             "decision": "data_decisao",
             "last": "ultima_movimentacao_data",
+            "judicial_next": "proxima_acao_judicial",
+            "health_next": "proxima_acao_saude",
+            "next_stage": "proxima_etapa",
             "phase": "fase_processual",
             "health_stage": "etapa_saude",
             "judicial_stage": "etapa_judicial",
@@ -228,7 +231,7 @@ def compare():
                         continue
                     assert abs(float(actual[k]) - expected[k]) < 1e-6, (city, demand, k)
             client.post("/api/logout")
-    print("180 processos, dez campos e oito recortes comparados.")
+    print("180 processos, treze campos e oito recortes comparados.")
     if "--processes" in sys.argv:
         print("20 buscas comparadas com process_list do PETSUS.")
 

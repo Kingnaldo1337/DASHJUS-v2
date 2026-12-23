@@ -73,3 +73,9 @@ Para comparar também a busca, acrescente apenas o arquivo revisado dashboard/vi
 ```bash
 DJ_MODE=demo DJ_PASSWORD=$(cat .env.demo) PYTHONPATH=/tmp/djoriginal:/tmp/djoriginal/dashboard/views .venv/bin/python backend/compare_reference.py --processes
 ```
+
+## Acompanhamento do paciente
+
+A comparação com petsus/data/demo.py em 5b371a7 cobre 13 campos por processo. Os campos judicial_next, health_next e next_stage correspondem a proxima_acao_judicial, proxima_acao_saude e proxima_etapa. Até o início do fluxo de Saúde, a próxima etapa geral segue a Justiça. Após a intimação, acompanha o fluxo de Saúde, inclusive a manutenção do acompanhamento quando concluído.
+
+A API mantém os nomes originais das etapas para a comparação. O campo health_forecast usa as expressões de backend/stages.py para descrever um evento futuro na interface e no PDF. Por exemplo, a previsão de realização da cirurgia não confirma que ela aconteceu. O histórico e o estado atual continuam usando a descrição do marco atingido. A orientação pessoal em next permanece separada desses eventos. Todas as regras são simulações e dependem de revisão institucional antes de qualquer uso real.

@@ -55,6 +55,11 @@ export type Claim = {
   health_stage: string;
   notice: string | null;
   decision: string | null;
+  judicial_next: string;
+  health_next: string;
+  health_forecast: string;
+  started: boolean;
+  next_stage: string;
   next: string;
   deadline: string | null;
   late: boolean;
