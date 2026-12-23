@@ -159,6 +159,13 @@ def test_management(monkeypatch):
             "invitation": token,
         },
     ).is_success
+    full = c.get("/api/metrics").json()
+    assert full["social"]["sus_only"] == 18 and full["sex"]["Feminino"] == 15
+    for query in ("min_age=20", "max_age=47", "demand=Exame", "urgent=true"):
+        subset = c.get("/api/metrics?" + query).json()
+        assert subset["profileRestricted"] is True
+        assert subset["sex"] == {} and subset["clinical"] is None
+        assert subset["social"] == dict.fromkeys(full["social"])
     assert c.post("/api/accounts", json={**form, "patient": 31}).status_code == 404
     res = c.post("/api/accounts", json=form)
     assert res.status_code == 201

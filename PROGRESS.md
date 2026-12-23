@@ -390,3 +390,9 @@ Passaram 44 testes Python, oito Vitest, 13 jornadas da demonstração e a jornad
 ## Navegação móvel
 
 web/src/main.tsx e style.css mantêm a barra horizontal e acrescentam um menu expansível até 800 px. A marca e o botão de saída ocupam colunas separadas com texto ampliado. web/e2e/navigation.spec.ts verifica as 11 opções, Enter, Tab, Escape, foco, visibilidade da seleção e axe no menu. Conferidas capturas de 320 px em tamanho normal e ampliado. Passaram build, Oxlint, oito Vitest e 14 jornadas Chromium. Próximo passo é reduzir inferência entre filtros sobrepostos no modo protegido.
+
+## Perfis no modo protegido
+
+backend/api.py e distributions.py restringem os indicadores socioassistenciais e o gráfico de sexo à visão municipal completa no modo protegido. A comparação entre consultas com diferença de uma pessoa poderia revelar respostas mesmo em grupos com cinco integrantes ou mais. web/src/Analytics.tsx explica a restrição e como retornar ao conjunto municipal. A demonstração sintética mantém o comparativo com PETSUS. docs/privacidade.md registra as diferenças, os riscos remanescentes e a ordenação da busca.
+
+backend/test_api.py testa idade, demanda e urgência. web/e2e/access.spec.ts valida a aplicação e a limpeza de filtro com segundo fator. Passaram 44 testes Python, oito Vitest, 14 jornadas Chromium e uma protegida, build, Ruff e Oxlint. Conferidos os 180 processos, 13 campos, oito recortes, 20 buscas e restaurações com 180 e 181 processos. As 80 consultas com compilação Docker simultânea tiveram p95 de 560 ms. Repetir em repouso. Restam avaliação dos outros agregados e exportações, revisão humana de acessibilidade e homologação institucional.

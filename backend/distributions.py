@@ -11,7 +11,7 @@ def publishable(rows):
     return {key: value for key, value, _ in visible}
 
 
-def distributions(conn, where, args):
+def distributions(conn, where, args, *, profile_allowed):
     people = "select patient,age,sum(cost) amount" + where + " group by patient,age"
     bands = conn.execute(
         text(
@@ -58,6 +58,8 @@ def distributions(conn, where, args):
     ]
     profile = (
         conn.execute(text("select " + ",".join(columns) + where), args).mappings().one()
+        if profile_allowed
+        else dict.fromkeys(indicators)
     )
     social = {
         field: n if n is not None and min(n, count - n) >= 5 else None
@@ -116,7 +118,7 @@ def protect_cards(conn, where, args, data):
     data["suppressed"] = hidden
 
 
-def chart_series(conn, where, args):
+def chart_series(conn, where, args, *, profile_allowed):
     """Aplica o escopo uma vez e mantém a supressão independente por dimensão."""
     # A lista fechada define os únicos identificadores usados no SQL.
     dimensions = {
@@ -146,7 +148,7 @@ def chart_series(conn, where, args):
         with cohort as materialized (
             select patient,cost,to_char(filed,'YYYY-MM') as month,
                    outcome,pr.justice_stage,pr.care_stage,t.jurisdiction,t.component,
-                   item,demand,coalesce(p.sex,'Não informado') as sex,
+                   item,demand,case when :profile_allowed then coalesce(p.sex,'Não informado') end as sex,
                    (age/10*10)::text as decade
         """
         + where
@@ -155,7 +157,9 @@ def chart_series(conn, where, args):
         + " order by dimension,label"
     )
     groups = {key: [] for key in (*dimensions, *sums.values())}
-    for key, label, cases, people, amount in conn.execute(text(sql), args):
+    for key, label, cases, people, amount in conn.execute(
+        text(sql), {**args, "profile_allowed": profile_allowed}
+    ):
         value = people if key in ("ages", "sex") else cases
         groups[key].append((label, value, people))
         if key in sums:

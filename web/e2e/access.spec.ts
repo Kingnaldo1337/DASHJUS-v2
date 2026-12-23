@@ -29,6 +29,22 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
     .trim();
   await page.getByLabel("Código do autenticador").fill(code);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  const social = page.getByRole("region", { name: "Indicadores sociais" });
+  await expect(social).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Demanda", exact: true })
+    .selectOption("Exame");
+  await page.getByText("Aplicar filtros").click();
+  await expect(
+    page.getByText(/Para proteger o perfil dos pacientes/),
+  ).toBeVisible();
+  await expect(social).toHaveCount(0);
+  await expect(
+    page.getByText(/Disponível apenas na visão municipal completa/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Limpar/ }).click();
+  await expect(social).toBeVisible();
   await page.getByRole("button", { name: "Gestão interna" }).click();
   const plan = page.getByRole("region", { name: "Planejamento municipal" });
   await plan.getByText("Configurar revisão").click();

@@ -380,7 +380,8 @@ def metrics(
     data["territory"] = {"name": u.name, "uf": u.uf, "region": u.region}
     # Não publicar variações clínicas entre filtros sobrepostos.
     data["clinical"] = None
-    if filters == Filters():
+    municipal = filters == Filters()
+    if municipal:
         groups = c.execute(
             text(
                 "select p.clinical_group,count(distinct patient) as people"
@@ -392,11 +393,15 @@ def metrics(
         if all(label is not None for label, _ in groups):
             safe = publishable([(label, n, n) for label, n in groups])
             data["clinical"] = dict(list(safe.items())[:10])
-    data.update(distributions(c, where, args))
+    # Evitar a diferença entre coortes sobrepostas na consulta protegida.
+    profile_allowed = municipal or not locked()
+    if not profile_allowed:
+        data["profileRestricted"] = True
+    data.update(distributions(c, where, args, profile_allowed=profile_allowed))
     data["pharmacy"] = pharmacy_summary(c, where, args)
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:
         data[key] = 100 * row[field] / row.julgados if row.julgados else None
-    data.update(chart_series(c, where, args))
+    data.update(chart_series(c, where, args, profile_allowed=profile_allowed))
     # O escopo já garante um município e o corte de cinco pessoas.
     data["geography"] = {u.name: row.total}
     from prevention import ACTIONS

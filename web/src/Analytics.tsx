@@ -30,6 +30,7 @@ const profileLabels = {
   low_income: "Renda até 1 salário mínimo",
 };
 type Stats = {
+  profileRestricted?: boolean;
   social: Record<keyof typeof profileLabels, number | null>;
   sex: Series;
   clinical: Series | null;
@@ -562,7 +563,17 @@ function Results({ d, page }: { d: Stats; page: string }) {
           <Plot title="Evolução mensal dos processos" series={d.months} line />
         )}
         {page === "Pacientes" ? (
-          <Plot title="Distribuição por sexo" series={d.sex} />
+          d.profileRestricted ? (
+            <article>
+              <h2>Distribuição por sexo</h2>
+              <p>
+                Disponível apenas na visão municipal completa. Limpe os filtros
+                para consultar.
+              </p>
+            </article>
+          ) : (
+            <Plot title="Distribuição por sexo" series={d.sex} />
+          )
         ) : page === "Geografia" ? (
           <Plot
             title="Processos por região"
@@ -735,53 +746,66 @@ function Results({ d, page }: { d: Stats; page: string }) {
       {page === "Pacientes" && (
         <article>
           <h2>Perfil socioassistencial</h2>
-          <section
-            className="table-wrap"
-            aria-label="Indicadores sociais"
-            ref={observeOverflow}
-          >
-            <table>
-              <caption>
-                Indicadores sobre {d.pacientes} pacientes distintos
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Indicador</th>
-                  <th scope="col">Pessoas</th>
-                  <th scope="col">Percentual</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  Object.keys(profileLabels) as (keyof typeof profileLabels)[]
-                ).map((key) => {
-                  const n = d.social[key];
-                  return (
-                    <tr key={key}>
-                      <th scope="row">{profileLabels[key]}</th>
-                      {n === null ? (
-                        <td colSpan={2}>Indisponível</td>
-                      ) : (
-                        <>
-                          <td>{n}</td>
-                          <td>
-                            {(n / d.pacientes).toLocaleString("pt-BR", {
-                              style: "percent",
-                              maximumFractionDigits: 1,
-                            })}
-                          </td>
-                        </>
-                      )}
+          {d.profileRestricted ? (
+            <p>
+              Para proteger o perfil dos pacientes, os indicadores sociais só
+              aparecem na visão municipal completa. Limpe os filtros para
+              consultar.
+            </p>
+          ) : (
+            <>
+              <section
+                className="table-wrap"
+                aria-label="Indicadores sociais"
+                ref={observeOverflow}
+              >
+                <table>
+                  <caption>
+                    Indicadores sobre {d.pacientes} pacientes distintos
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Indicador</th>
+                      <th scope="col">Pessoas</th>
+                      <th scope="col">Percentual</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
-          <p>
-            Os grupos podem se sobrepor. Indicadores ficam indisponíveis quando
-            faltam dados ou há menos de cinco pessoas no grupo ou fora dele.
-          </p>
+                  </thead>
+                  <tbody>
+                    {(
+                      Object.keys(
+                        profileLabels,
+                      ) as (keyof typeof profileLabels)[]
+                    ).map((key) => {
+                      const n = d.social[key];
+                      return (
+                        <tr key={key}>
+                          <th scope="row">{profileLabels[key]}</th>
+                          {n === null ? (
+                            <td colSpan={2}>Indisponível</td>
+                          ) : (
+                            <>
+                              <td>{n}</td>
+                              <td>
+                                {(n / d.pacientes).toLocaleString("pt-BR", {
+                                  style: "percent",
+                                  maximumFractionDigits: 1,
+                                })}
+                              </td>
+                            </>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </section>
+              <p>
+                Os grupos podem se sobrepor. Indicadores ficam indisponíveis
+                quando faltam dados ou há menos de cinco pessoas no grupo ou
+                fora dele.
+              </p>
+            </>
+          )}
         </article>
       )}
       {page === "Custos" && (
