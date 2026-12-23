@@ -332,3 +332,59 @@ test("Consulta municipal sob demanda e paginada no celular", async ({
     requests.every((url) => url.endsWith("/api/cases/search")),
   ).toBeTruthy();
 });
+
+test("Menu móvel completo com teclado e retorno à página escolhida", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await page.getByText("Portal do gestor").click();
+  const menu = page.getByRole("button", { name: "Menu de páginas" });
+  const nav = page.getByRole("navigation", { name: "Páginas do portal" });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(nav.getByRole("button")).toHaveCount(11);
+  expect(
+    await nav.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await menu.click();
+  await page.screenshot({ path: "/tmp/menu18.png", animations: "disabled" });
+  await nav.getByRole("button", { name: "Ajuda e feedback" }).click();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(nav.locator('[aria-current="page"]')).toBeInViewport({
+    ratio: 0.99,
+  });
+  await expect(nav.locator('[aria-current="page"]')).toHaveText(
+    "Ajuda e feedback",
+  );
+  await page.getByRole("button", { name: "Ampliar texto" }).click();
+  await menu.click();
+  expect(
+    await page
+      .locator("aside .brand")
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().right <=
+          document.querySelector("aside > button")!.getBoundingClientRect()
+            .left,
+      ),
+  ).toBeTruthy();
+  expect(
+    await nav.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  await page.screenshot({
+    path: "/tmp/menu18large.png",
+    animations: "disabled",
+  });
+  expect(
+    (await new AxeBuilder({ page }).include("aside").analyze()).violations.map(
+      (v) => v.id,
+    ),
+  ).toEqual([]);
+});

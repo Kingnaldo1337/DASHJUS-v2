@@ -5,7 +5,7 @@ import { Import } from "./Import";
 import { Support } from "./Support";
 import { Accounts, type Account } from "./Accounts";
 import { Login } from "./Login";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Scale,
@@ -24,6 +24,8 @@ import {
   Contrast,
   Type,
   ChevronRight,
+  Menu,
+  X,
 } from "lucide-react";
 import { api, type Profile, type Claim } from "./client";
 import { Analytics } from "./Analytics";
@@ -411,6 +413,30 @@ function App() {
   const [locked, mode] = useState(true);
   const [user, set] = useState<Profile | null>();
   const [index, select] = useState(0);
+  const [expanded, expand] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navigation.current;
+    const current = nav?.querySelector<HTMLElement>("[aria-current]");
+    if (!expanded && nav && current && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft +=
+        current.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+    }
+    if (!expanded) return;
+    function close(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        (navigation.current?.contains(document.activeElement) ||
+          document.activeElement === toggle.current)
+      ) {
+        expand(false);
+        toggle.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [expanded, index]);
   const [error, fail] = useState("");
   useEffect(() => {
     api("mode")
@@ -428,6 +454,7 @@ function App() {
     const expire = () => {
       set(null);
       select(0);
+      expand(false);
       fail("Sessão encerrada. Entre novamente.");
     };
     let deadline = Date.parse(user.deadline);
@@ -496,21 +523,40 @@ function App() {
       <aside>
         <Brand />
         <small>PORTAL DO {mgr ? "GESTOR" : "PACIENTE"}</small>
-        <nav>
-          {pages.map((label, i) => {
-            const Icon = mgr ? icons[i] : [Clock, Files, MessageCircle][i];
-            return (
-              <button
-                aria-current={i === index ? "page" : undefined}
-                key={label}
-                onClick={() => select(i)}
-              >
-                <Icon />
-                {label}
-              </button>
-            );
-          })}
-        </nav>
+        <div className={expanded ? "portal-menu expanded" : "portal-menu"}>
+          <button
+            className="menu-toggle"
+            ref={toggle}
+            aria-controls="portal-navigation"
+            aria-label="Menu de páginas"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? <X /> : <Menu />}
+          </button>
+          <nav
+            ref={navigation}
+            id="portal-navigation"
+            aria-label="Páginas do portal"
+          >
+            {pages.map((label, i) => {
+              const Icon = mgr ? icons[i] : [Clock, Files, MessageCircle][i];
+              return (
+                <button
+                  aria-current={i === index ? "page" : undefined}
+                  key={label}
+                  onClick={() => {
+                    select(i);
+                    expand(false);
+                  }}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
         <button
           onClick={() =>
             api("logout", {})
@@ -540,7 +586,15 @@ function App() {
           >
             <Type />
           </button>
-          <Guide page={page} pages={pages} manager={mgr} navigate={select} />
+          <Guide
+            page={page}
+            pages={pages}
+            manager={mgr}
+            navigate={(i) => {
+              select(i);
+              expand(false);
+            }}
+          />
         </header>
         <h1>{page}</h1>
         {error}

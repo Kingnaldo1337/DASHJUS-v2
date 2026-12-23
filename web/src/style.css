@@ -226,9 +226,15 @@ p {
   }
   aside {
     padding: 0.7rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
   aside .brand {
     margin: 0.3rem;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    overflow-wrap: anywhere;
   }
   aside > small {
     display: none;
@@ -242,9 +248,8 @@ p {
     white-space: nowrap;
   }
   aside > button {
-    position: absolute;
-    right: 0.5rem;
-    top: 0.8rem;
+    grid-row: 1;
+    grid-column: 2;
     width: auto;
   }
   .cards {
@@ -581,4 +586,39 @@ caption {
   color: #47586c;
   background: #e9eff5;
   cursor: default;
+}
+
+.menu-toggle {
+  display: none;
+}
+@media (max-width: 800px) {
+  .portal-menu {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+  .menu-toggle {
+    display: inline-flex;
+    background: #175374;
+    color: #fff;
+  }
+  .portal-menu nav {
+    margin: 0;
+  }
+  .portal-menu nav button:focus-visible {
+    outline-offset: -3px;
+  }
+  .portal-menu.expanded nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    overflow: visible;
+  }
+  .portal-menu.expanded nav button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
 }
