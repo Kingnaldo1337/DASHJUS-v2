@@ -111,7 +111,8 @@ def check_history(database):
     actual = query(
         database,
         """
-        select (select count(*) from import_batch where status='duplicate' and inserted=0),
+        select (select count(*) from claim where not analytics_ready),
+               (select count(*) from import_batch where status='duplicate' and inserted=0),
                (select count(*) from import_batch),
                (select count(*) from batch_review),
                (select count(*) from import_batch b
@@ -125,7 +126,7 @@ def check_history(database):
                               and event='Conferência do lote '||b.id::text))
     """,
     )
-    if actual != b"4|5|1|1\n":
+    if actual != b"1|4|5|1|1\n":
         raise SystemExit("Histórico, planejamento ou conferência divergente.")
     print(
         "Lote aceito, quatro duplicidades, conferência e auditoria municipal confirmados."

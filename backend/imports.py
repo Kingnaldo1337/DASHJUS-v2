@@ -8,6 +8,7 @@ from zipfile import ZipFile
 from openpyxl import load_workbook
 from sqlalchemy import text
 
+from access import locked
 from pharmacy import project_medicines
 from tracking import REFERENCE, project
 
@@ -120,6 +121,33 @@ def parse(content):
         wb.close()
 
 
+def release_groups(c, city, actor):
+    # Cada execução considera também os lotes pendentes de cargas anteriores.
+    released = c.execute(
+        text("""
+        with pending as materialized (
+            select k.id, k.patient, k.demand, date_trunc('month', k.filed::timestamp) as month
+            from claim k join person p on p.id=k.patient
+            where p.city=:city and not k.analytics_ready
+        ), eligible as (
+            select demand, month from pending group by demand, month
+            having count(distinct patient)>=5
+        )
+        update claim k set analytics_ready=true
+        from pending p join eligible e using (demand, month)
+        where k.id=p.id
+        """),
+        {"city": city},
+    ).rowcount
+    if released:
+        c.execute(
+            text(
+                "insert into audit(actor,event) values(:actor,'Atualização dos indicadores por lote')"
+            ),
+            {"actor": actor},
+        )
+
+
 def import_demo(c, content, actor):
     rows = parse(content)
     for r in rows:
@@ -149,11 +177,18 @@ def import_demo(c, content, actor):
     }
     if any(people.get(r["patient"]) != (r["age"], r["city"]) for r in rows):
         raise PermissionError
+    protected = locked()
     with c.begin_nested():
+        if protected:
+            # Serializar cargas do mesmo município antes de avaliar o limiar.
+            c.execute(
+                text("select id from city where id=:city for no key update"),
+                {"city": city},
+            )
         c.execute(
-            text("""insert into claim(id,patient,filed,outcome,cost,days,item,demand,urgent,injunction,health)
-  values(:id,:patient,:filed,:outcome,:cost,:days,:item,:demand,:urgent,:injunction,'A confirmar')"""),
-            rows,
+            text("""insert into claim(id,patient,filed,outcome,cost,days,item,demand,urgent,injunction,health,analytics_ready)
+  values(:id,:patient,:filed,:outcome,:cost,:days,:item,:demand,:urgent,:injunction,'A confirmar',:ready)"""),
+            [{**r, "ready": not protected} for r in rows],
         )
         c.execute(
             text(
@@ -169,6 +204,8 @@ def import_demo(c, content, actor):
         )
         project(c, rows)
         project_medicines(c, rows)
+        if protected:
+            release_groups(c, city, actor)
     return len(rows)
 
 

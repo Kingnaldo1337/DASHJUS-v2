@@ -58,6 +58,8 @@ Use `DJ_MODE=protected ./dev stop` para encerrar o banco protegido. Cada projeto
 
 Na Gestão interna do modo protegido, baixe o modelo .xlsx e use a aba base_processos. Mantenha os títulos de todas as colunas. Identificadores de processo de 181 a 999999 devem ser inéditos. Use apenas o paciente fictício indicado, o município e a idade correspondentes ao modelo. A referência é 31/12/2025. O limite é 4 MB e 10 mil linhas. A ferramenta valida o lote inteiro antes da gravação em transação. Não há suporte a documentos clínicos, identificadores reais ou fórmulas. Apenas campos necessários ao cenário local são incorporados. A integração institucional permanece pendente.
 
+A partir da revisão 017, a consulta individual de processos aceitos é imediata no modo protegido. Para entrar em indicadores e exportações, os novos processos aguardam um grupo de pelo menos cinco pessoas distintas do mesmo município, demanda e mês de ajuizamento. A amostra de uma linha permite testar o estado pendente. Consulte [as regras e limitações](docs/privacidade.md).
+
 ### Ensaio local de recuperação
 
 Com a demonstração sem escritas concorrentes, execute `./verify-restore`. O script grava uma cópia Fernet em .backups, imprime o caminho e restaura em banco descartável. Repita com `./verify-restore .backups/ARQUIVO.fernet`. A comparação exige a mesma versão dos dados atuais, inclusive auditoria e 180 processos. Sessões, convites e contadores de tentativas devem voltar vazios. O banco ativo permanece intacto. O dump cabe em memória apenas para a pequena amostra local.

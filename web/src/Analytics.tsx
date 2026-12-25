@@ -272,8 +272,8 @@ export function Analytics({
         </button>
         {locked && (
           <small id="month-help">
-            Escolha meses completos. A consulta pode ser limitada para proteger
-            grupos pequenos.
+            Escolha meses completos. Para proteger grupos pequenos, processos
+            recém-importados podem ainda não aparecer nos indicadores.
           </small>
         )}
         <details className="extra">

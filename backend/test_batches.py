@@ -160,3 +160,84 @@ def test_review_plan(monkeypatch):
             is None
         )
         c.rollback()
+
+
+def test_analytics_release_by_month_demand_and_city(monkeypatch):
+    from datetime import date
+
+    from imports import import_demo
+
+    monkeypatch.setenv("DJ_MODE", "protected")
+    # Uma conta exclusiva mantém a cota de exportação independente das outras jornadas.
+    admin, _ = protected_client("gestor")
+    account = admin.post(
+        "/api/accounts", json={"handle": "indicadores", "role": "gestor"}
+    )
+    assert account.status_code == 201
+    assert admin.post(
+        f"/api/accounts/{account.json()['id']}/import", json={"allowed": True}
+    ).is_success
+    manager, actor = protected_client("indicadores")
+    _, other_actor = protected_client("gestor2")
+    patient, _ = protected_client("paciente")
+
+    def export_csv():
+        response = manager.get("/api/exports/csv")
+        assert response.status_code == 200
+        return response.content
+
+    def record(person, number, **extra):
+        return {
+            "processo_id": number,
+            "paciente_id": person,
+            "idade": 18 + person,
+            "paciente": f"Sintético {person}",
+            **extra,
+        }
+
+    with engine.connect() as conn:
+        monkeypatch.setitem(app.dependency_overrides, db, lambda: conn)
+        before = manager.get("/api/metrics").json()
+        csv = export_csv()
+        assert before["total"] == 90
+        first = sample(
+            *(record(i, 200 + i) for i in range(1, 5)),
+            record(1, 205),
+            record(5, 206, data_ajuizamento=date(2025, 2, 1)),
+            record(5, 207, tipo_demanda="Cirurgia", item_demandado="Cirurgia B"),
+        )
+        assert import_demo(conn, first, actor) == 7
+        assert (
+            import_demo(
+                conn, sample(record(31, 208, municipio="Vale Azul")), other_actor
+            )
+            == 1
+        )
+        assert manager.get("/api/metrics").json() == before
+        assert export_csv() == csv
+        assert patient.get("/api/pdf/201").status_code == 200
+        assert patient.get("/api/pdf/202").status_code == 404
+        assert (
+            manager.post("/api/cases/search", json={"query": "#201"}).json()["total"]
+            == 1
+        )
+        assert import_demo(conn, sample(record(5, 209)), actor) == 1
+        after = manager.get("/api/metrics").json()
+        assert after["total"] == 96
+        assert after["custo"] == before["custo"] + 60
+        assert export_csv() != csv
+        assert conn.exec_driver_sql(
+            "select id from claim where not analytics_ready order by id"
+        ).scalars().all() == [206, 207, 208]
+        assert import_demo(conn, sample(record(6, 210)), actor) == 1
+        assert manager.get("/api/metrics").json() == after
+        assert (
+            conn.scalar(
+                text(
+                    "select count(*) from audit where actor=:actor and event='Atualização dos indicadores por lote'"
+                ),
+                {"actor": actor},
+            )
+            == 1
+        )
+        conn.rollback()

@@ -79,3 +79,11 @@ DJ_MODE=demo DJ_PASSWORD=$(cat .env.demo) PYTHONPATH=/tmp/djoriginal:/tmp/djorig
 A comparação com petsus/data/demo.py em 5b371a7 cobre 13 campos por processo. Os campos judicial_next, health_next e next_stage correspondem a proxima_acao_judicial, proxima_acao_saude e proxima_etapa. Até o início do fluxo de Saúde, a próxima etapa geral segue a Justiça. Após a intimação, acompanha o fluxo de Saúde, inclusive a manutenção do acompanhamento quando concluído.
 
 A API mantém os nomes originais das etapas para a comparação. O campo health_forecast usa as expressões de backend/stages.py para descrever um evento futuro na interface e no PDF. Por exemplo, a previsão de realização da cirurgia não confirma que ela aconteceu. O histórico e o estado atual continuam usando a descrição do marco atingido. A orientação pessoal em next permanece separada desses eventos. Todas as regras são simulações e dependem de revisão institucional antes de qualquer uso real.
+
+## Indicadores entre cargas na revisão 017
+
+Antes de atualizar, faça uma cópia da base sintética. Execute ./dev no modo desejado para aplicar Alembic e recompor as projeções. O campo claim.analytics_ready mantém os registros anteriores visíveis. O índice parcial claim_pending limita o conjunto examinado pela rotina de atualização. A recomposição das projeções não altera esse campo.
+
+Importações protegidas gravam os processos com analytics_ready falso. O PostgreSQL agrupa os registros ainda pendentes do município por mês de ajuizamento e demanda. Grupos com cinco ou mais pessoas distintas são liberados integralmente na transação da carga. O município é bloqueado com FOR NO KEY UPDATE pelo importador e FOR SHARE pelo cálculo de indicadores. A consulta operacional não depende da atualização estatística. A permissão de consultar casos individuais segue os vínculos da sessão.
+
+Para repetir a validação, execute ./dev test e depois ./verify-access. O teste de integração em test_batches.py verifica separação entre municípios, meses, demandas e pessoas repetidas, o custo agregado, a nova contagem após a liberação e o acesso individual. A jornada protegida verifica o total anterior à atualização. A restauração verifica também o estado pendente de uma linha. Use a versão do código correspondente ao esquema ao validar cópias antigas.

@@ -82,3 +82,13 @@ Na amostra de Vila Aurora, mudar a idade mínima de zero para 20 anos exclui ape
 A API verifica primeiro se a demanda é publicável. Em seguida, calcula os grupos por década sem os limites etários, preservando o município, o período e os demais filtros. As faixas selecionadas com registros precisam estar visíveis nessa referência, inclusive após a supressão complementar. O conjunto excluído precisa estar vazio ou conter ao menos cinco pessoas distintas. Cada pessoa tem uma única idade cadastrada na amostra. Esse cálculo deve ser revisto se o modelo passar a usar idade na data de cada processo.
 
 O painel permanece indisponível quando a seleção inclui um grupo oculto ou deixa de fora uma a quatro pessoas. Os downloads continuam restritos pela regra de exportação. A demonstração aberta mantém a seleção por ano para comparação com o PETSUS. A medida não resolve inferências entre lotes, entre outros filtros ou por acesso operacional a registros.
+
+## Diferenças entre lotes na revisão 017
+
+A atualização dos indicadores pode revelar o custo de um processo se a única alteração entre dois painéis for a chegada desse processo. A partir da revisão 017 os registros de novas importações protegidas começam pendentes para fins estatísticos. As consultas individuais, o histórico e os PDFs continuam seguindo as permissões operacionais e o vínculo de cada pessoa.
+
+A liberação ocorre dentro da transação da carga e considera apenas pendências do mesmo município, tipo de demanda e mês de ajuizamento. Cinco pessoas distintas são necessárias. Processos adicionais da mesma pessoa não aumentam a contagem. Quando o grupo alcança o limite, os processos pendentes entram juntos nos indicadores e na exportação. Nova carga começa outra contagem, sem aproveitar os registros já publicados. A conferência humana do lote é independente dessa regra. Não há liberação automática por prazo.
+
+A migração mantém as linhas anteriores já publicadas. Os dados individuais não são apagados. Cada liberação gera um evento de auditoria sem valores ou nomes. A linha do município coordena cargas concorrentes e protege as consultas de múltiplas etapas contra uma atualização intermediária. A cópia de segurança preserva a situação estatística de cada processo.
+
+É uma regra local para testes. Grupos de baixo volume podem aguardar indefinidamente e os totais operacionais podem divergir dos analíticos. O limite não impede inferências entre subgrupos menores por idade, desfecho, valor ou outros filtros. A regra e a periodicidade exigem avaliação institucional.

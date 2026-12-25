@@ -209,7 +209,7 @@ def logout(request: Request, response: Response, c=Depends(db, scope="function")
 
 
 # A data de referência vale também para desfechos recebidos por planilha.
-CLAIMS = """ from (select id,patient,filed,cost,days,demand,item,urgent,injunction,health,
+CLAIMS = """ from (select id,patient,filed,cost,days,demand,item,urgent,injunction,health,analytics_ready,
     case when greatest(days,7) > cast(:reference as date)-filed
          then 'Em andamento' else outcome end as outcome from claim) k"""
 AUTHORIZED = """ join projection pr on pr.claim_id=k.id join person p on p.id=k.patient
@@ -317,7 +317,11 @@ def analytic_scope(filters, u):
         raise HTTPException(403)
     conditions, args = filters.sql()
     where = (
-        CLAIMS + " left join treatment t on t.claim_id=k.id" + AUTHORIZED + conditions
+        CLAIMS
+        + " left join treatment t on t.claim_id=k.id"
+        + AUTHORIZED
+        + " and k.analytics_ready"
+        + conditions
     )
     args.update(params(u))
     return where, args
@@ -421,6 +425,11 @@ def metrics(
     c=Depends(db, scope="function"),
 ):
     where, args = analytic_scope(filters, u)
+    if locked():
+        # O painel inteiro precisa enxergar a mesma atualização municipal.
+        c.execute(
+            text("select id from city where id=:city for share"), {"city": u.city}
+        )
     # Não informar o motivo do bloqueio de um recorte de demanda já oculto.
     rows, visible = export_view(c, filters, u)
     if visible is not None:

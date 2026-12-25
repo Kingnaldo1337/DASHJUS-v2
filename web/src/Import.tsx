@@ -20,6 +20,12 @@ export function Import({
         inclua identificadores reais. O lote inteiro será recusado se houver
         dados inválidos ou números de processo já cadastrados.
       </p>
+      <p>
+        Os processos aceitos ficam disponíveis para consulta individual. O
+        painel e as exportações são atualizados quando os novos registros da
+        mesma demanda e mês de ajuizamento reúnem pelo menos cinco pessoas
+        distintas no município.
+      </p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();

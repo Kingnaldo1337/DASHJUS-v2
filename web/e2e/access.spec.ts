@@ -11,7 +11,8 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   )
     .toString()
     .trim();
-  await page.goto("http://127.0.0.1:8011");
+  await page.goto("/");
+  expect(new URL(page.url()).port).toBe("8011");
   await page.getByText("Ativar ou recuperar com convite").click();
   await page.getByLabel("Usuário").fill("gestor");
   await page.getByLabel("Convite local").fill(invite);
@@ -68,6 +69,8 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   await page.getByText("Aplicar filtros").click();
   await expect(page.getByRole("alert")).toContainText("Faixa etária protegida");
   await expect(costs).toHaveCount(0);
+  await page.getByRole("alert").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/ages22.png", animations: "disabled" });
   await maxAge.selectOption("39");
   await page.getByText("Aplicar filtros").click();
   await expect(costs).toContainText("168.075,00");
@@ -149,6 +152,12 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   await page.getByLabel("Planilha sintética").setInputFiles(path);
   await page.getByText("Importar lote").click();
   await expect(page.getByText(/Registros importados: 1/)).toBeVisible();
+  await expect(
+    page.getByText(/cinco pessoas distintas no município/),
+  ).toBeVisible();
+  const summary = await page.request.get("/api/metrics");
+  expect(summary.status()).toBe(200);
+  expect((await summary.json()).total).toBe(90);
   await expect(plan.getByText(/Próxima revisão em/)).toBeVisible();
   await plan.evaluate((el) =>
     el.scrollIntoView({ block: "center", behavior: "instant" }),
