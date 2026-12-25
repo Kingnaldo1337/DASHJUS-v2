@@ -1,6 +1,8 @@
 # DASHJUS-v2
 Nova arquitetura web da plataforma DASHJUS.
 
+Para iniciar a demonstração com Docker Desktop, extraia o pacote e abra `Iniciar.cmd` no Windows ou `Iniciar.command` no macOS e Linux. Consulte [LEIA-ME.txt](LEIA-ME.txt) para instalação, parada e atualização.
+
 ## Desenvolvimento local
 
 Demonstração exclusiva com dados sintéticos. Requer Python 3.12, Node 24 LTS, Docker Compose, OpenSSL, Bash, flock (util-linux) e Chromium em /usr/bin/chromium. Execute na raiz.

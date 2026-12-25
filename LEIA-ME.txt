@@ -1,0 +1,31 @@
+DASHJUS 2.0 — demonstração local com dados fictícios
+
+1. Extraia o ZIP inteiro para uma pasta pessoal. Não execute dentro do ZIP.
+2. Instale e abra o Docker Desktop (https://www.docker.com/products/docker-desktop/).
+   No Windows use contêineres Linux. Aguarde o Docker terminar de iniciar.
+   No Linux também funciona Docker Engine com Compose v2 e OpenSSL.
+3. Escolha o arquivo da sua plataforma na pasta que contém compose.yaml.
+
+   Windows     Iniciar.cmd        Parar.cmd
+   macOS       Iniciar.command    Parar.command
+   Linux       Iniciar.command    Parar.command
+
+No Windows e macOS, dê dois cliques. No Linux, selecione Executar no terminal
+se disponível. Caso o sistema não preserve a permissão de execução, abra o
+terminal nessa pasta e rode bash Iniciar.command ou bash Parar.command.
+Não desative as proteções do sistema para executar arquivos baixados.
+
+A primeira execução precisa de internet para montar a aplicação. Abra
+http://127.0.0.1:8080 se o navegador não abrir sozinho. Escolha o portal
+do gestor ou do paciente. A demonstração não pede senha.
+
+Fechar o navegador não interrompe o serviço. Use Parar para encerrar a
+aplicação e o banco local. Os dados são mantidos no volume Docker.
+Guarde a pasta original e o arquivo oculto .env.demo. Ele é criado no
+primeiro uso e contém a senha local do banco. Não o compartilhe.
+Se atualizar uma instalação existente, preserve esse arquivo na pasta
+com compose.yaml para continuar usando o mesmo volume.
+
+Se a inicialização falhar, confira o Docker, a conexão e se as portas
+8080 e 55433 estão livres. Não execute simultaneamente com ./dev.
+Não use dados reais. Não exponha a demonstração na internet.
