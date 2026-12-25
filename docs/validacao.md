@@ -28,3 +28,10 @@ Cada verificação exige dados fictícios e a mesma revisão da aplicação. As 
 Com a aplicação de desenvolvimento parada, execute ./stack, depois DJ_STACK=1 npm --prefix web run e2e e DJ_STACK=1 .venv/bin/python backend/load_check.py. Execute ./verify-restore quando acabarem as gravações. A página inicial do contêiner deve restringir scripts à própria origem e impedir incorporação em quadros. security.spec.ts verifica essas diretivas, a resposta 401 sem sessão e os cabeçalhos de privacidade em respostas de sucesso e de erro. A política da página empacotada é verificada somente com DJ_STACK=1. Inspecione também o usuário sem privilégios, o sistema de arquivos somente leitura e a ausência dos utilitários de carga e comparação na imagem.
 
 Os tempos são locais, com amostra sintética. Repita as medições sem compilação nem testes concorrentes antes de comparar versões. A amostra de 80 leituras não estima capacidade institucional.
+
+## Conferência da base analítica protegida
+
+1. Em uma sessão protegida de gestor, compare a prévia municipal aos arquivos CSV e Excel. Aplique apenas uma demanda. A linha deve constar na prévia municipal com os mesmos valores ou permanecer oculta.
+2. Aplique idade mínima de 20 anos. A prévia deve indicar como limpar os filtros e retirar ambos os links. Requisições diretas com esse filtro devem receber 403. Limpar os filtros deve reabilitar os arquivos elegíveis.
+3. Rode ./dev test para reproduzir a distribuição sintética de 3, 10 e 17 pessoas em transação revertida. As duas primeiras demandas devem permanecer ocultas inclusive na seleção isolada. Confira também o teste das seis permutações com empate.
+4. A demonstração aberta continua testando a compatibilidade das exportações por recorte com dados fictícios. Para validar as restrições de sessão e a interface, execute ./verify-access.

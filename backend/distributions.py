@@ -7,7 +7,8 @@ def publishable(rows):
     """Suprime células pequenas e o menor grupo restante se apenas uma for pequena."""
     visible = [r for r in rows if r[2] >= 5]
     if visible and len(rows) - len(visible) == 1:
-        visible.remove(min(visible, key=lambda r: r[2]))
+        # CSV, gráficos e quartis podem ordenar os mesmos grupos de formas distintas.
+        visible.remove(min(visible, key=lambda r: (r[2], r[0])))
     return {key: value for key, value, _ in visible}
 
 
@@ -118,7 +119,7 @@ def protect_cards(conn, where, args, data):
     data["suppressed"] = hidden
 
 
-def chart_series(conn, where, args, *, profile_allowed):
+def chart_series(conn, where, args, *, profile_allowed, visible_demands):
     """Aplica o escopo uma vez e mantém a supressão independente por dimensão."""
     # A lista fechada define os únicos identificadores usados no SQL.
     dimensions = {
@@ -148,7 +149,9 @@ def chart_series(conn, where, args, *, profile_allowed):
         with cohort as materialized (
             select patient,cost,to_char(filed,'YYYY-MM') as month,
                    outcome,pr.justice_stage,pr.care_stage,t.jurisdiction,t.component,
-                   item,demand,case when :profile_allowed then coalesce(p.sex,'Não informado') end as sex,
+                   case when cast(:visible_demands as text[]) is null
+                          or demand=any(cast(:visible_demands as text[])) then item end as item,
+                   demand,case when :profile_allowed then coalesce(p.sex,'Não informado') end as sex,
                    (age/10*10)::text as decade
         """
         + where
@@ -158,7 +161,14 @@ def chart_series(conn, where, args, *, profile_allowed):
     )
     groups = {key: [] for key in (*dimensions, *sums.values())}
     for key, label, cases, people, amount in conn.execute(
-        text(sql), {**args, "profile_allowed": profile_allowed}
+        text(sql),
+        {
+            **args,
+            "profile_allowed": profile_allowed,
+            "visible_demands": sorted(visible_demands)
+            if visible_demands is not None
+            else None,
+        },
     ):
         value = people if key in ("ages", "sex") else cases
         groups[key].append((label, value, people))

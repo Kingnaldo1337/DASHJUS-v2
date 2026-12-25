@@ -35,7 +35,11 @@ type Stats = {
   sex: Series;
   clinical: Series | null;
   territory: { name: string; uf: string | null; region: string | null };
-  export: { headers: string[]; rows: (string | number)[][] };
+  export: {
+    restricted?: boolean;
+    headers: string[];
+    rows: (string | number)[][];
+  };
   pharmacy: null | {
     total: number;
     annual: number;
@@ -280,8 +284,8 @@ export function Analytics({ page }: { page: string }) {
         <p>Carregando…</p>
       ) : data.protected ? (
         <article>
-          Recorte protegido. São necessários pelo menos cinco pacientes
-          distintos.
+          Recorte protegido. Grupos com menos de cinco pacientes e grupos que
+          permitiriam deduzir seus valores ficam ocultos.
         </article>
       ) : (
         <>
@@ -290,56 +294,66 @@ export function Analytics({ page }: { page: string }) {
             <article>
               <details>
                 <summary>Base analítica protegida</summary>
-                <p>
-                  Dados agrupados por município, UF, natureza e tipo de demanda,
-                  sem identificadores pessoais ou de processos. Os arquivos
-                  seguem os filtros aplicados e a supressão de grupos pequenos.
-                </p>
-                {data.export.rows.length ? (
-                  <>
-                    <section
-                      className="table-wrap"
-                      aria-label="Base analítica"
-                      ref={observeOverflow}
-                    >
-                      <table>
-                        <caption>Demandas publicáveis</caption>
-                        <thead>
-                          <tr>
-                            {data.export.headers.map((h) => (
-                              <th key={h} scope="col">
-                                {h}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {data.export.rows.map((row) => (
-                            <tr key={row[1]}>
-                              {data.export.headers.map((h, i) => (
-                                <td key={h}>
-                                  {i === 4 || i === 5
-                                    ? money(Number(row[i]))
-                                    : row[i].toLocaleString("pt-BR")}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </section>
-                    <p>
-                      <a href={"/api/exports/csv?" + query}>
-                        Baixar CSV protegido
-                      </a>{" "}
-                      ·{" "}
-                      <a href={"/api/exports/xlsx?" + query}>
-                        Baixar Excel protegido
-                      </a>
-                    </p>
-                  </>
+                {data.export.restricted ? (
+                  <output>
+                    Para exportar, limpe os filtros ou mantenha apenas o tipo de
+                    demanda. Os demais filtros continuam aplicados aos gráficos.
+                  </output>
                 ) : (
-                  <p>Nenhum grupo publicável.</p>
+                  <>
+                    <p>
+                      Dados agrupados por município, UF, natureza e tipo de
+                      demanda, sem identificadores pessoais ou de processos. Os
+                      arquivos seguem os filtros aplicados e a supressão de
+                      grupos pequenos.
+                    </p>
+                    {data.export.rows.length ? (
+                      <>
+                        <section
+                          className="table-wrap"
+                          aria-label="Base analítica"
+                          ref={observeOverflow}
+                        >
+                          <table>
+                            <caption>Demandas publicáveis</caption>
+                            <thead>
+                              <tr>
+                                {data.export.headers.map((h) => (
+                                  <th key={h} scope="col">
+                                    {h}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {data.export.rows.map((row) => (
+                                <tr key={row[1]}>
+                                  {data.export.headers.map((h, i) => (
+                                    <td key={h}>
+                                      {i === 4 || i === 5
+                                        ? money(Number(row[i]))
+                                        : row[i].toLocaleString("pt-BR")}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </section>
+                        <p>
+                          <a href={"/api/exports/csv?" + query}>
+                            Baixar CSV protegido
+                          </a>{" "}
+                          ·{" "}
+                          <a href={"/api/exports/xlsx?" + query}>
+                            Baixar Excel protegido
+                          </a>
+                        </p>
+                      </>
+                    ) : (
+                      <p>Nenhum grupo publicável.</p>
+                    )}
+                  </>
                 )}
               </details>
             </article>

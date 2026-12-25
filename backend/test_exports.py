@@ -32,3 +32,61 @@ def test_protected_downloads():
     assert sheet["A2"].value == "Vale Azul" and sheet["B2"].value == "Exame"
     assert sheet["H2"].value == "PR" and sheet["I2"].value == "Exames"
     assert safe_cell(" =1+1").startswith("'")
+
+
+def test_demand_cannot_reveal_complementary_group(monkeypatch):
+    from types import SimpleNamespace
+
+    from api import export_view, metrics
+    from database import engine
+    from filters import Filters
+
+    def export_rows(conn, filters, manager):
+        return export_view(conn, filters, manager)[0]
+
+    monkeypatch.setenv("DJ_MODE", "protected")
+    manager = SimpleNamespace(
+        role="gestor",
+        city=1,
+        patient=None,
+        name="Vila Aurora",
+        uf="PE",
+        region="Nordeste",
+    )
+    with engine.connect() as conn:
+        # Três pacientes de Exame, dez de Medicamento e dezessete de Cirurgia.
+        conn.exec_driver_sql("""
+            update claim set demand='Cirurgia',item='Cirurgia B'
+            where demand='Exame' and patient between 11 and 30
+        """)
+        published = export_rows(conn, Filters(), manager)
+        assert [(r[1], r[3]) for r in published] == [("Cirurgia", 17)]
+        assert export_rows(conn, Filters(demand="Cirurgia"), manager) == published
+        for demand in ("Medicamento", "Exame"):
+            assert export_rows(conn, Filters(demand=demand), manager) == []
+            for age in (0, 20):
+                assert metrics(Filters(demand=demand, min_age=age), manager, conn) == {
+                    "protected": True
+                }
+        assert (
+            export_rows(conn, Filters(demand="Cirurgia", min_age=20), manager) is None
+        )
+        for filters in (Filters(), Filters(min_age=20)):
+            panel = metrics(filters, manager, conn)
+            for key in ("demands", "demandCost", "quartiles"):
+                assert set(panel[key]) <= {"Cirurgia"}
+            assert set(panel["items"]) == {"Cirurgia B"}
+            assert panel["pharmacy"] is None
+            assert panel["components"] == panel["courts"] == {}
+        assert metrics(Filters(component="CEAF"), manager, conn) == {"protected": True}
+        conn.rollback()
+
+
+def test_equal_population_hides_same_group_for_all_orderings():
+    from itertools import permutations
+
+    from distributions import publishable
+
+    groups = [("Cirurgia", 8, 8), ("Exame", 14, 8), ("Medicamento", 4, 3)]
+    for order in permutations(groups):
+        assert publishable(order) == {"Exame": 14}

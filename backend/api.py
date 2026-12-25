@@ -323,6 +323,23 @@ def analytic_scope(filters, u):
     return where, args
 
 
+def export_view(c, filters, u):
+    """Retorna a seleção para arquivo e as demandas municipais publicáveis."""
+    where, args = analytic_scope(filters, u)
+    if not locked():
+        return protected_rows(c, where, args, u.name, u.uf), None
+
+    # Selecionar a categoria só depois da supressão complementar municipal.
+    where, args = analytic_scope(Filters(), u)
+    rows = protected_rows(c, where, args, u.name, u.uf)
+    visible = {row[1] for row in rows}
+    if filters != Filters(demand=filters.demand):
+        return None, visible
+    if filters.demand:
+        rows = [row for row in rows if row[1] == filters.demand]
+    return rows, visible
+
+
 @app.get("/api/exports/{kind}")
 def export(
     kind: Literal["csv", "xlsx"],
@@ -330,8 +347,11 @@ def export(
     u=Depends(user),
     c=Depends(db, scope="function"),
 ):
-    where, args = analytic_scope(filters, u)
-    rows = protected_rows(c, where, args, u.name, u.uf)
+    rows, _ = export_view(c, filters, u)
+    if rows is None:
+        raise HTTPException(
+            403, "A exportação protegida aceita apenas o filtro de demanda."
+        )
     if not rows:
         raise HTTPException(404)
     data, mime = encode(rows, kind)
@@ -373,10 +393,15 @@ def metrics(
     if row.pacientes < 5:
         return {"protected": True}
     data = dict(row)
-    data["export"] = {
-        "headers": HEADERS,
-        "rows": protected_rows(c, where, args, u.name, u.uf),
-    }
+    rows, visible = export_view(c, filters, u)
+    if visible is not None:
+        if filters.demand and filters.demand not in visible:
+            return {"protected": True}
+        if (filters.component or filters.court) and "Medicamento" not in visible:
+            return {"protected": True}
+    data["export"] = {"headers": HEADERS, "rows": rows or []}
+    if rows is None:
+        data["export"]["restricted"] = True
     data["territory"] = {"name": u.name, "uf": u.uf, "region": u.region}
     # Não publicar variações clínicas entre filtros sobrepostos.
     data["clinical"] = None
@@ -398,10 +423,23 @@ def metrics(
     if not profile_allowed:
         data["profileRestricted"] = True
     data.update(distributions(c, where, args, profile_allowed=profile_allowed))
-    data["pharmacy"] = pharmacy_summary(c, where, args)
+    show_medicine = visible is None or "Medicamento" in visible
+    data["pharmacy"] = pharmacy_summary(c, where, args) if show_medicine else None
     for key, field in [("procedencia", "integral"), ("procedencia_parcial", "parcial")]:
         data[key] = 100 * row[field] / row.julgados if row.julgados else None
-    data.update(chart_series(c, where, args, profile_allowed=profile_allowed))
+    data.update(
+        chart_series(
+            c, where, args, profile_allowed=profile_allowed, visible_demands=visible
+        )
+    )
+    if visible is not None:
+        for key in ("demands", "demandCost", "quartiles"):
+            data[key] = {
+                label: value for label, value in data[key].items() if label in visible
+            }
+        if not show_medicine:
+            data["components"] = {}
+            data["courts"] = {}
     # O escopo já garante um município e o corte de cinco pessoas.
     data["geography"] = {u.name: row.total}
     from prevention import ACTIONS

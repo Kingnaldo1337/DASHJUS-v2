@@ -166,6 +166,18 @@ def test_management(monkeypatch):
         assert subset["profileRestricted"] is True
         assert subset["sex"] == {} and subset["clinical"] is None
         assert subset["social"] == dict.fromkeys(full["social"])
+        allowed = query == "demand=Exame"
+        if allowed:
+            assert subset["export"]["rows"] == [
+                r for r in full["export"]["rows"] if r[1] == "Exame"
+            ]
+        else:
+            assert subset["export"]["restricted"] is True
+            assert not subset["export"]["rows"]
+        for kind in ("csv", "xlsx"):
+            download = c.get(f"/api/exports/{kind}?{query}")
+            assert download.status_code == (200 if allowed else 403)
+    assert c.get("/api/exports/csv?demand=Exame&min_age=20").status_code == 403
     assert c.post("/api/accounts", json={**form, "patient": 31}).status_code == 404
     res = c.post("/api/accounts", json=form)
     assert res.status_code == 201

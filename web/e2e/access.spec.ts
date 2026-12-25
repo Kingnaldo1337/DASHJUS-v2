@@ -29,6 +29,14 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
     .trim();
   await page.getByLabel("Código do autenticador").fill(code);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByText("Filtros avançados").click();
+  await page.getByLabel("Idade mínima").fill("20");
+  await page.getByText("Aplicar filtros").click();
+  await page.getByText("Base analítica protegida").click();
+  await expect(page.getByText(/Para exportar, limpe os filtros/)).toBeVisible();
+  await expect(page.locator('a[href*="/api/exports/"]')).toHaveCount(0);
+  await page.getByRole("button", { name: /Limpar/ }).click();
+  await expect(page.locator('a[href*="/api/exports/"]')).toHaveCount(2);
   await page.getByRole("button", { name: "Pacientes", exact: true }).click();
   const social = page.getByRole("region", { name: "Indicadores sociais" });
   await expect(social).toBeVisible();
