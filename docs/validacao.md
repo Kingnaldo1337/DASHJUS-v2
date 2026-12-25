@@ -32,7 +32,7 @@ Os tempos são locais, com amostra sintética. Repita as medições sem compila�
 ## Conferência da base analítica protegida
 
 1. Em uma sessão protegida de gestor, compare a prévia municipal aos arquivos CSV e Excel. Aplique apenas uma demanda. A linha deve constar na prévia municipal com os mesmos valores ou permanecer oculta.
-2. Aplique idade mínima de 20 anos. A prévia deve indicar como limpar os filtros e retirar ambos os links. Requisições diretas com esse filtro devem receber 403. Limpar os filtros deve reabilitar os arquivos elegíveis.
+2. Aplique idade mínima de 20 e máxima de 39 anos. A prévia deve indicar como limpar os filtros e retirar ambos os links. Requisições diretas com esse filtro devem receber 403. Limpar os filtros deve reabilitar os arquivos elegíveis.
 3. Rode ./dev test para reproduzir a distribuição sintética de 3, 10 e 17 pessoas em transação revertida. As duas primeiras demandas devem permanecer ocultas inclusive na seleção isolada. Confira também o teste das seis permutações com empate.
 4. A demonstração aberta continua testando a compatibilidade das exportações por recorte com dados fictícios. Para validar as restrições de sessão e a interface, execute ./verify-access.
 
@@ -42,3 +42,7 @@ Os tempos são locais, com amostra sintética. Repita as medições sem compila�
 2. Selecione também Exame e aplique os filtros. O aviso de período protegido deve substituir os cartões. Limpe a seleção e confira os campos vazios, os 90 processos e o total de R$ 265.612,50.
 3. Execute ./dev test. A consulta direta ao modo protegido deve recusar períodos com limites parciais e seleções que contenham um mês oculto por supressão complementar. A demonstração aberta permite a comparação diária para fins de teste, sempre com dados fictícios.
 4. No navegador com leitor de tela, confirme a leitura dos rótulos de mês, da orientação de preenchimento e do aviso de privacidade ao aplicar o filtro. Revise também a digitação no formato AAAA-MM em navegadores sem seletor mensal nativo.
+
+## Idade no modo protegido
+
+Na amostra original de Vila Aurora, abra Filtros avançados e selecione 20 anos como mínimo, sem máximo. Confirme o aviso e a ausência de cartões. Adicione o máximo de 39 anos e aplique novamente. São esperadas 20 pessoas e R$ 168.075,00. A seleção isolada de 40 a 49 anos deve permanecer oculta. Limpar deve restaurar os valores do município. Teste a navegação por teclado nos seletores e a leitura da orientação de dez anos.

@@ -386,6 +386,34 @@ def period_allowed(c, filters, u):
     return all(month in visible for month, _, _ in months if first <= month <= last)
 
 
+def age_range_allowed(c, filters, u):
+    if filters.min_age == 0 and filters.max_age == 119:
+        return True
+    if filters.min_age % 10 or filters.max_age % 10 != 9:
+        return False
+    baseline = filters.model_copy(update={"min_age": 0, "max_age": 119})
+    where, args = analytic_scope(baseline, u)
+    bands = c.execute(
+        text(
+            "select (age/10*10)::text,count(*),count(distinct patient)"
+            + where
+            + " group by 1"
+        ),
+        args,
+    ).all()
+    # Usar os mesmos rótulos da série de idades, inclusive no desempate.
+    visible = publishable(bands)
+    outside = 0
+    for band, _, people in bands:
+        if filters.min_age <= int(band) <= filters.max_age:
+            if band not in visible:
+                return False
+        else:
+            outside += people
+    # O total municipal menos o recorte também precisa preservar grupos pequenos.
+    return outside == 0 or outside >= 5
+
+
 @app.get("/api/metrics")
 def metrics(
     filters: Annotated[Filters, Query()],
@@ -393,6 +421,15 @@ def metrics(
     c=Depends(db, scope="function"),
 ):
     where, args = analytic_scope(filters, u)
+    # Não informar o motivo do bloqueio de um recorte de demanda já oculto.
+    rows, visible = export_view(c, filters, u)
+    if visible is not None:
+        if filters.demand and filters.demand not in visible:
+            return {"protected": True}
+        if (filters.component or filters.court) and "Medicamento" not in visible:
+            return {"protected": True}
+    if locked() and not age_range_allowed(c, filters, u):
+        return {"protected": True, "ageRestricted": True}
     if locked() and not period_allowed(c, filters, u):
         return {"protected": True, "periodRestricted": True}
     row = (
@@ -416,12 +453,6 @@ def metrics(
     if row.pacientes < 5:
         return {"protected": True}
     data = dict(row)
-    rows, visible = export_view(c, filters, u)
-    if visible is not None:
-        if filters.demand and filters.demand not in visible:
-            return {"protected": True}
-        if (filters.component or filters.court) and "Medicamento" not in visible:
-            return {"protected": True}
     data["export"] = {"headers": HEADERS, "rows": rows or []}
     if rows is None:
         data["export"]["restricted"] = True

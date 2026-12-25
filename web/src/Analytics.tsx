@@ -80,6 +80,7 @@ type Stats = {
   liminar: number | null;
   protected?: boolean;
   periodRestricted?: boolean;
+  ageRestricted?: boolean;
   months: Series;
   items: Series;
   demands: Series;
@@ -174,12 +175,12 @@ export function monthBoundary(month: string, end: boolean) {
 
 export function Analytics({
   page,
-  monthly = false,
+  locked = false,
 }: {
   page: string;
-  monthly?: boolean;
+  locked?: boolean;
 }) {
-  const monthAttrs = monthly
+  const monthAttrs = locked
     ? {
         min: "0001-01",
         max: "9999-12",
@@ -219,26 +220,39 @@ export function Analytics({
             const value = String(v);
             q.append(
               k,
-              monthly && (k === "start" || k === "end")
+              locked && (k === "start" || k === "end")
                 ? monthBoundary(value, k === "end")
                 : value,
             );
           });
+          const minAge = q.get("min_age");
+          const maxAge = q.get("max_age");
+          if (locked && minAge && maxAge && Number(minAge) > Number(maxAge)) {
+            const max = e.currentTarget.elements.namedItem(
+              "max_age",
+            ) as HTMLSelectElement;
+            max.setCustomValidity(
+              "A idade máxima deve ser maior que a mínima.",
+            );
+            max.reportValidity();
+            max.setCustomValidity("");
+            return;
+          }
           set(q.toString());
         }}
         onReset={() => set(page === "Medicamentos" ? "demand=Medicamento" : "")}
       >
         <label>
-          {monthly ? "Mês inicial" : "Início"}
+          {locked ? "Mês inicial" : "Início"}
           <input
-            type={monthly ? "month" : "date"}
+            type={locked ? "month" : "date"}
             name="start"
             {...monthAttrs}
           />
         </label>
         <label>
-          {monthly ? "Mês final" : "Fim"}
-          <input type={monthly ? "month" : "date"} name="end" {...monthAttrs} />
+          {locked ? "Mês final" : "Fim"}
+          <input type={locked ? "month" : "date"} name="end" {...monthAttrs} />
         </label>
         <label>
           Demanda
@@ -256,7 +270,7 @@ export function Analytics({
         <button type="reset" className="sub">
           Limpar
         </button>
-        {monthly && (
+        {locked && (
           <small id="month-help">
             Escolha meses completos. A consulta pode ser limitada para proteger
             grupos pequenos.
@@ -290,14 +304,31 @@ export function Analytics({
                 </select>
               </label>
             ))}
-            <label>
-              Idade mínima
-              <input type="number" name="min_age" min="0" max="119" />
-            </label>
-            <label>
-              Idade máxima
-              <input type="number" name="max_age" min="0" max="119" />
-            </label>
+            {(["min_age", "max_age"] as const).map((name) => (
+              <label key={name}>
+                {name === "min_age" ? "Idade mínima" : "Idade máxima"}
+                {locked ? (
+                  <select name={name} aria-describedby="age-help">
+                    <option value="">Sem limite</option>
+                    {Array.from(
+                      { length: 12 },
+                      (_, i) => i * 10 + (name === "min_age" ? 0 : 9),
+                    ).map((age) => (
+                      <option value={age} key={age}>
+                        {age} anos
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input type="number" name={name} min="0" max="119" />
+                )}
+              </label>
+            ))}
+            {locked && (
+              <small id="age-help">
+                Use faixas completas de dez anos. Por exemplo, de 20 a 39 anos.
+              </small>
+            )}
             <label>
               Componente SUS
               <select name="component">
@@ -321,6 +352,14 @@ export function Analytics({
         <p role="alert">{error}</p>
       ) : !data ? (
         <p>Carregando…</p>
+      ) : data.ageRestricted ? (
+        <article>
+          <p role="alert">
+            Faixa etária protegida. A combinação de filtros pode revelar
+            informações de grupos pequenos. Escolha outras faixas ou limpe os
+            filtros.
+          </p>
+        </article>
       ) : data.periodRestricted ? (
         <article>
           <p role="alert">

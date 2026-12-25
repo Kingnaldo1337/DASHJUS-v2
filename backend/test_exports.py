@@ -64,14 +64,18 @@ def test_demand_cannot_reveal_complementary_group(monkeypatch):
         assert export_rows(conn, Filters(demand="Cirurgia"), manager) == published
         for demand in ("Medicamento", "Exame"):
             assert export_rows(conn, Filters(demand=demand), manager) == []
-            for age in (0, 20):
-                assert metrics(Filters(demand=demand, min_age=age), manager, conn) == {
-                    "protected": True
-                }
+            for low, high in ((0, 119), (20, 119), (20, 39)):
+                assert metrics(
+                    Filters(demand=demand, min_age=low, max_age=high), manager, conn
+                ) == {"protected": True}
         assert (
             export_rows(conn, Filters(demand="Cirurgia", min_age=20), manager) is None
         )
-        for filters in (Filters(), Filters(min_age=20)):
+        assert metrics(Filters(min_age=20), manager, conn) == {
+            "protected": True,
+            "ageRestricted": True,
+        }
+        for filters in (Filters(), Filters(min_age=20, max_age=39)):
             panel = metrics(filters, manager, conn)
             for key in ("demands", "demandCost", "quartiles"):
                 assert set(panel[key]) <= {"Cirurgia"}

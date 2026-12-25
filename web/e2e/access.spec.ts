@@ -61,8 +61,16 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
   await expect(page.getByLabel("Mês inicial")).toHaveValue("");
   await expect(page.getByLabel("Mês final")).toHaveValue("");
   await page.getByText("Filtros avançados").click();
-  await page.getByLabel("Idade mínima").fill("20");
+  const minAge = page.getByLabel("Idade mínima");
+  const maxAge = page.getByLabel("Idade máxima");
+  await expect(minAge).toHaveAccessibleDescription(/faixas completas/);
+  await minAge.selectOption("20");
   await page.getByText("Aplicar filtros").click();
+  await expect(page.getByRole("alert")).toContainText("Faixa etária protegida");
+  await expect(costs).toHaveCount(0);
+  await maxAge.selectOption("39");
+  await page.getByText("Aplicar filtros").click();
+  await expect(costs).toContainText("168.075,00");
   await page.getByText("Base analítica protegida").click();
   await expect(page.getByText(/Para exportar, limpe os filtros/)).toBeVisible();
   await expect(page.locator('a[href*="/api/exports/"]')).toHaveCount(0);

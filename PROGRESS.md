@@ -430,3 +430,9 @@ Em web/e2e/access.spec.ts o seletor inicial não distinguia o cartão de custo d
 Validação final da etapa de períodos. As 15 jornadas de demonstração passaram. Em seguida, ./verify-access passou em execução isolada, com jornada de 18,8 s e sem aumentar o limite de tempo. O Chromium confirmou o aviso, a descrição acessível e o retorno do total de R$ 265.612,50. Ambas as restaurações confirmaram 14 tabelas idênticas com 180 e 181 processos respectivamente. Repetido o ensaio de 80 consultas após a suíte com p95 de 744 ms. Valores locais não estimam capacidade de produção.
 
 Próxima etapa sugerida é avaliar diferenças entre versões de lotes e entre faixas etárias, além da validação assistiva humana. Executar ./dev test e ./verify-access em sequência e evitar duas suítes Chromium simultâneas. Continuam pendentes homologação e validação institucional. Não houve contato com dados reais.
+
+## Proteção de faixas etárias
+
+backend/api.py aplica faixas completas de dez anos no modo protegido. As décadas devem ser publicáveis antes do filtro e o complemento não pode conter uma a quatro pessoas. A amostra de Vila Aurora permitia deduzir R$ 7.222,50 de uma única pessoa ao mudar a idade mínima para 20. A primeira versão informava o bloqueio etário em uma demanda já oculta. O teste de exportação detectou a diferença e a consulta passou a priorizar a supressão municipal. backend/test_api.py e test_exports.py verificam os limites, custos e combinação de filtros.
+
+web/src/main.tsx e Analytics.tsx oferecem seletores de décadas no modo protegido e conservam anos individuais na demonstração. docs/privacidade.md e docs/validacao.md descrevem o procedimento. Passaram 50 testes de backend, Ruff, Oxlint, build, nove Vitest e a jornada protegida em web/e2e/access.spec.ts com restauração de 181 processos. Próxima etapa é reduzir a exposição dos custos entre importações consecutivas.

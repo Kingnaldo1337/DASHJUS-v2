@@ -174,7 +174,28 @@ def test_management(monkeypatch):
     assert may["total"] == full["months"]["2025-05"]
     assert may["custo"] == full["monthlyCost"]["2025-05"]
     assert full["social"]["sus_only"] == 18 and full["sex"]["Feminino"] == 15
-    for query in ("min_age=20", "max_age=47", "demand=Exame", "urgent=true"):
+    for query in (
+        "min_age=20",
+        "max_age=47",
+        "min_age=21",
+        "min_age=40&max_age=49",
+        "min_age=20&max_age=39&demand=Exame",
+    ):
+        assert c.get("/api/metrics?" + query).json() == {
+            "protected": True,
+            "ageRestricted": True,
+        }
+        for kind in ("csv", "xlsx"):
+            assert c.get(f"/api/exports/{kind}?{query}").status_code == 403
+    ages = c.get("/api/metrics?min_age=20&max_age=39").json()
+    assert ages["pacientes"] == 20 and ages["ages"] == full["ages"]
+    assert ages["custo"] == 168075
+    for query in (
+        "min_age=20&max_age=39",
+        "min_age=30&max_age=39",
+        "demand=Exame",
+        "urgent=true",
+    ):
         subset = c.get("/api/metrics?" + query).json()
         assert subset["profileRestricted"] is True
         assert subset["sex"] == {} and subset["clinical"] is None
@@ -581,3 +602,36 @@ def test_daily_dates_remain_available_in_synthetic_demo():
         assert before["pacientes"] == after["pacientes"] == 30
         assert after["total"] - before["total"] == 1
         assert after["custo"] - before["custo"] == 4695
+
+
+def test_daily_age_limits_in_open_demo():
+    with login("gestor") as client:
+        full = client.get("/api/metrics").json()
+        subset = client.get("/api/metrics?min_age=20").json()
+        assert full["pacientes"] - subset["pacientes"] == 1
+        assert full["custo"] - subset["custo"] == 7222.5
+        assert "40" not in full["ages"] and subset["ages"]["40"] == 9
+
+
+def test_age_range_protects_excluded_people():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from api import age_range_allowed
+    from filters import Filters
+
+    manager = SimpleNamespace(role="gestor", city=1, patient=None)
+    conn = Mock()
+    # Duas faixas pequenas ficam ocultas sem supressão complementar.
+    conn.execute.return_value.all.return_value = [
+        ("10", 2, 1),
+        ("20", 15, 9),
+        ("30", 3, 2),
+    ]
+    assert not age_range_allowed(conn, Filters(min_age=20, max_age=29), manager)
+    conn.execute.return_value.all.return_value = [
+        ("10", 4, 3),
+        ("20", 15, 9),
+        ("30", 3, 2),
+    ]
+    assert age_range_allowed(conn, Filters(min_age=20, max_age=29), manager)

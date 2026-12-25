@@ -74,3 +74,11 @@ Na demonstração sintética, os dias 3 e 4 de maio de 2025 como datas finais pr
 A API aplica os demais filtros e o escopo municipal antes de calcular a distribuição mensal de referência, sem limites de data. Para uma seleção temporal, se algum mês com processos estiver suprimido nessa distribuição, o período inteiro fica indisponível. Isso inclui a supressão complementar. Meses vazios não acrescentam registros. O recorte ainda precisa atender ao mínimo de cinco pessoas e às restrições de demanda. As respostas bloqueadas por período contêm apenas protected e periodRestricted. A consulta sem datas mantém os controles da visão agregada.
 
 A demonstração aberta preserva as datas diárias da referência. As regras não eliminam diferenças produzidas por mudanças em outros filtros ou pela entrada de novos lotes no mesmo mês. Revisar esses casos antes da homologação.
+
+## Comparação de faixas etárias
+
+Na amostra de Vila Aurora, mudar a idade mínima de zero para 20 anos exclui apenas uma pessoa de 19 anos e permite calcular seu custo acumulado pela diferença. Também torna visível uma faixa antes suprimida. Por isso o modo protegido aceita faixas inteiras de dez anos, com limites inclusivos de 0 a 119. Os campos podem ficar em branco. A API rejeita recortes parciais mesmo quando solicitados diretamente.
+
+A API verifica primeiro se a demanda é publicável. Em seguida, calcula os grupos por década sem os limites etários, preservando o município, o período e os demais filtros. As faixas selecionadas com registros precisam estar visíveis nessa referência, inclusive após a supressão complementar. O conjunto excluído precisa estar vazio ou conter ao menos cinco pessoas distintas. Cada pessoa tem uma única idade cadastrada na amostra. Esse cálculo deve ser revisto se o modelo passar a usar idade na data de cada processo.
+
+O painel permanece indisponível quando a seleção inclui um grupo oculto ou deixa de fora uma a quatro pessoas. Os downloads continuam restritos pela regra de exportação. A demonstração aberta mantém a seleção por ano para comparação com o PETSUS. A medida não resolve inferências entre lotes, entre outros filtros ou por acesso operacional a registros.

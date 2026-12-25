@@ -202,7 +202,7 @@ function Cases({
     <>
       {track && (
         <>
-          {!search && <Analytics page="Andamento" monthly={locked} />}
+          {!search && <Analytics page="Andamento" locked={locked} />}
           <h2>Consultar um processo</h2>
           <p>
             A consulta individual pesquisa os processos autorizados do
@@ -623,7 +623,7 @@ function App() {
             track={page === "Andamento" || index === 0}
           />
         ) : (
-          <Analytics key={page} page={page} monthly={locked} />
+          <Analytics key={page} page={page} locked={locked} />
         )}
       </main>
     </div>
