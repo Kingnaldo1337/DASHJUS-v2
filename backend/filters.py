@@ -1,5 +1,6 @@
 """Filtros cumulativos com colunas fixas e parâmetros vinculados."""
 
+from calendar import monthrange
 from datetime import date
 
 from fastapi import HTTPException
@@ -18,6 +19,15 @@ class Filters(BaseModel):
     max_age: int = Field(default=119, ge=0, le=119)
     component: str = Field(default="", max_length=50)
     court: str = Field(default="", max_length=50)
+
+    def full_months(self):
+        return (
+            self.start.day == 1
+            and self.end.day == monthrange(self.end.year, self.end.month)[1]
+        )
+
+    def without_period(self):
+        return self.model_copy(update={"start": date.min, "end": date.max})
 
     def sql(self):
         if self.start > self.end or self.min_age > self.max_age:

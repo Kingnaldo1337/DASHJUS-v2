@@ -66,3 +66,11 @@ A seleção isolada de uma linha não pode inverter a supressão complementar. S
 Filtros adicionais, inclusive datas e idade, desativam a prévia e os links no modo protegido. A tentativa direta de download recebe 403. Uma seleção permitida sem linhas publicáveis recebe 404. A demonstração aberta mantém as exportações filtradas sobre a base fictícia para comparação com PETSUS. Os gráficos com filtros sobrepostos, valores de custo, totais e mudanças históricas ainda podem permitir inferências. Não há garantia de anonimização.
 
 No modo protegido, a lista de demandas municipais publicáveis também delimita as séries de contagem, custo, quartis e itens. Se Medicamento estiver oculto, o resumo de farmácia e as séries por componente e competência ficam indisponíveis. Consultas explícitas por componente ou competência também retornam recorte protegido nesse caso. A aplicação mantém a supressão adicional do recorte atual. A regra trata essas saídas específicas e não substitui uma revisão conjunta das demais dimensões e do acesso operacional do gestor.
+
+## Períodos mensais
+
+Na demonstração sintética, os dias 3 e 4 de maio de 2025 como datas finais produzem 39 e 40 processos, ambos com 30 pessoas. A diferença entre custos é o valor de um processo. Para reduzir esse risco, o modo protegido permite iniciar no primeiro dia de um mês e terminar no último dia de um mês, inclusive em anos bissextos. É possível omitir um dos limites.
+
+A API aplica os demais filtros e o escopo municipal antes de calcular a distribuição mensal de referência, sem limites de data. Para uma seleção temporal, se algum mês com processos estiver suprimido nessa distribuição, o período inteiro fica indisponível. Isso inclui a supressão complementar. Meses vazios não acrescentam registros. O recorte ainda precisa atender ao mínimo de cinco pessoas e às restrições de demanda. As respostas bloqueadas por período contêm apenas protected e periodRestricted. A consulta sem datas mantém os controles da visão agregada.
+
+A demonstração aberta preserva as datas diárias da referência. As regras não eliminam diferenças produzidas por mudanças em outros filtros ou pela entrada de novos lotes no mesmo mês. Revisar esses casos antes da homologação.

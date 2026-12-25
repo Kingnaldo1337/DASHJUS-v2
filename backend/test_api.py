@@ -160,6 +160,19 @@ def test_management(monkeypatch):
         },
     ).is_success
     full = c.get("/api/metrics").json()
+    for query in (
+        "end=2025-05-03",
+        "end=2025-05-04",
+        "start=2025-05-02",
+        "start=2025-01-01&end=2025-05-31&demand=Exame",
+    ):
+        assert c.get("/api/metrics?" + query).json() == {
+            "protected": True,
+            "periodRestricted": True,
+        }
+    may = c.get("/api/metrics?start=2025-05-01&end=2025-05-31").json()
+    assert may["total"] == full["months"]["2025-05"]
+    assert may["custo"] == full["monthlyCost"]["2025-05"]
     assert full["social"]["sus_only"] == 18 and full["sex"]["Feminino"] == 15
     for query in ("min_age=20", "max_age=47", "demand=Exame", "urgent=true"):
         subset = c.get("/api/metrics?" + query).json()
@@ -533,3 +546,38 @@ def test_future_outcome_does_not_enter_metrics_or_cases(monkeypatch):
         assert result["pendentes"] == 19
         assert manager.get("/api/metrics?outcome=Em%20andamento").json()["total"] == 19
         conn.rollback()
+
+
+def test_monthly_suppression_before_period_selection():
+    from datetime import date
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from api import period_allowed
+    from filters import Filters
+
+    c = Mock()
+    c.execute.return_value.all.return_value = [
+        ("2024-01", 7, 3),
+        ("2024-02", 9, 6),
+        ("2024-03", 12, 8),
+    ]
+    manager = SimpleNamespace(role="gestor", city=1, patient=None)
+    assert not period_allowed(c, Filters(end=date(2024, 2, 28)), manager)
+    c.execute.assert_not_called()
+    assert Filters(end=date(2024, 2, 29)).full_months()
+    assert not period_allowed(
+        c, Filters(start=date(2024, 2, 1), end=date(2024, 2, 29)), manager
+    )
+    assert not period_allowed(c, Filters(start=date(2024, 2, 1)), manager)
+    assert period_allowed(c, Filters(start=date(2024, 3, 1)), manager)
+
+
+def test_daily_dates_remain_available_in_synthetic_demo():
+    with login("gestor") as client:
+        before, after = [
+            client.get(f"/api/metrics?end=2025-05-0{day}").json() for day in (3, 4)
+        ]
+        assert before["pacientes"] == after["pacientes"] == 30
+        assert after["total"] - before["total"] == 1
+        assert after["custo"] - before["custo"] == 4695

@@ -365,6 +365,27 @@ def export(
     )
 
 
+def period_allowed(c, filters, u):
+    if not filters.full_months():
+        return False
+    baseline = filters.without_period()
+    if baseline == filters:
+        return True
+    # Reproduzir a supressão da série mensal antes de selecionar o período.
+    where, args = analytic_scope(baseline, u)
+    months = c.execute(
+        text(
+            "select to_char(filed,'YYYY-MM'),count(*),count(distinct patient)"
+            + where
+            + " group by 1"
+        ),
+        args,
+    ).all()
+    visible = publishable(months)
+    first, last = filters.start.isoformat()[:7], filters.end.isoformat()[:7]
+    return all(month in visible for month, _, _ in months if first <= month <= last)
+
+
 @app.get("/api/metrics")
 def metrics(
     filters: Annotated[Filters, Query()],
@@ -372,6 +393,8 @@ def metrics(
     c=Depends(db, scope="function"),
 ):
     where, args = analytic_scope(filters, u)
+    if locked() and not period_allowed(c, filters, u):
+        return {"protected": True, "periodRestricted": True}
     row = (
         c.execute(
             text(

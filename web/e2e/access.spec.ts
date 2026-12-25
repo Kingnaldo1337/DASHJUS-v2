@@ -29,6 +29,37 @@ test("Ativação e revisão de acesso com segundo fator", async ({ page }) => {
     .trim();
   await page.getByLabel("Código do autenticador").fill(code);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByLabel("Mês inicial").fill("2025-05");
+  await page.getByLabel("Mês final").fill("2025-05");
+  const response = page.waitForResponse((r) =>
+    r.url().includes("/api/metrics?start=2025-05-01&end=2025-05-31"),
+  );
+  await page.getByText("Aplicar filtros").click();
+  expect((await (await response).json()).total).toBe(12);
+  await page
+    .getByRole("combobox", { name: "Demanda", exact: true })
+    .selectOption("Exame");
+  await page.getByText("Aplicar filtros").click();
+  await expect(page.getByText(/Período protegido/)).toBeVisible();
+  const costs = page
+    .locator(".cards")
+    .getByRole("article")
+    .filter({ hasText: "Custo Total" });
+  await expect(costs).toHaveCount(0);
+  await expect(page.locator(".cards")).toHaveCount(0);
+  await expect(page.getByLabel("Mês inicial")).toHaveAccessibleDescription(
+    /Escolha meses completos/,
+  );
+  await expect(page.getByRole("alert")).toContainText("Período protegido");
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+  await page.screenshot({ path: "/tmp/period21.png", animations: "disabled" });
+  await page.getByRole("button", { name: /Limpar/ }).click();
+  await expect(costs).toBeVisible();
+  await expect(costs).toContainText("265.612,50");
+  await expect(page.getByLabel("Mês inicial")).toHaveValue("");
+  await expect(page.getByLabel("Mês final")).toHaveValue("");
   await page.getByText("Filtros avançados").click();
   await page.getByLabel("Idade mínima").fill("20");
   await page.getByText("Aplicar filtros").click();

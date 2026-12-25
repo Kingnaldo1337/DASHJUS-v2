@@ -35,3 +35,10 @@ Os tempos são locais, com amostra sintética. Repita as medições sem compila�
 2. Aplique idade mínima de 20 anos. A prévia deve indicar como limpar os filtros e retirar ambos os links. Requisições diretas com esse filtro devem receber 403. Limpar os filtros deve reabilitar os arquivos elegíveis.
 3. Rode ./dev test para reproduzir a distribuição sintética de 3, 10 e 17 pessoas em transação revertida. As duas primeiras demandas devem permanecer ocultas inclusive na seleção isolada. Confira também o teste das seis permutações com empate.
 4. A demonstração aberta continua testando a compatibilidade das exportações por recorte com dados fictícios. Para validar as restrições de sessão e a interface, execute ./verify-access.
+
+## Período no modo protegido
+
+1. Entre como gestor protegido na amostra inicial de Vila Aurora. Selecione maio de 2025 nos dois campos. A API deve receber 01/05/2025 a 31/05/2025 e devolver 12 processos com custo igual à série mensal.
+2. Selecione também Exame e aplique os filtros. O aviso de período protegido deve substituir os cartões. Limpe a seleção e confira os campos vazios, os 90 processos e o total de R$ 265.612,50.
+3. Execute ./dev test. A consulta direta ao modo protegido deve recusar períodos com limites parciais e seleções que contenham um mês oculto por supressão complementar. A demonstração aberta permite a comparação diária para fins de teste, sempre com dados fictícios.
+4. No navegador com leitor de tela, confirme a leitura dos rótulos de mês, da orientação de preenchimento e do aviso de privacidade ao aplicar o filtro. Revise também a digitação no formato AAAA-MM em navegadores sem seletor mensal nativo.

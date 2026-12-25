@@ -165,7 +165,15 @@ function Follow({ claims }: { claims: Claim[] }) {
 function normalizeTerm(value: string) {
   return value.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase();
 }
-function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
+function Cases({
+  claims,
+  track,
+  locked,
+}: {
+  claims?: Claim[];
+  track: boolean;
+  locked: boolean;
+}) {
   const [search, set] = useState("");
   const [page, go] = useState(1);
   const [order, sort] = useState<"number" | "recent">(
@@ -194,7 +202,7 @@ function Cases({ claims, track }: { claims?: Claim[]; track: boolean }) {
     <>
       {track && (
         <>
-          {!search && <Analytics page="Andamento" />}
+          {!search && <Analytics page="Andamento" monthly={locked} />}
           <h2>Consultar um processo</h2>
           <p>
             A consulta individual pesquisa os processos autorizados do
@@ -610,11 +618,12 @@ function App() {
         ) : !mgr || index === 1 || index === 2 ? (
           <Cases
             key={page}
+            locked={locked}
             claims={mgr ? undefined : user.claims}
             track={page === "Andamento" || index === 0}
           />
         ) : (
-          <Analytics key={page} page={page} />
+          <Analytics key={page} page={page} monthly={locked} />
         )}
       </main>
     </div>

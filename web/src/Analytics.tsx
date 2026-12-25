@@ -79,6 +79,7 @@ type Stats = {
   urgentes: number | null;
   liminar: number | null;
   protected?: boolean;
+  periodRestricted?: boolean;
   months: Series;
   items: Series;
   demands: Series;
@@ -165,7 +166,28 @@ function Plot({
     </article>
   );
 }
-export function Analytics({ page }: { page: string }) {
+export function monthBoundary(month: string, end: boolean) {
+  const date = new Date(month + "-01T00:00:00Z");
+  if (end) date.setUTCMonth(date.getUTCMonth() + 1, 0);
+  return date.toISOString().slice(0, 10);
+}
+
+export function Analytics({
+  page,
+  monthly = false,
+}: {
+  page: string;
+  monthly?: boolean;
+}) {
+  const monthAttrs = monthly
+    ? {
+        min: "0001-01",
+        max: "9999-12",
+        pattern: "[0-9]{4}-(0[1-9]|1[0-2])",
+        placeholder: "AAAA-MM",
+        "aria-describedby": "month-help",
+      }
+    : {};
   const [query, setQuery] = useState(
     page === "Medicamentos" ? "demand=Medicamento" : "",
   );
@@ -193,19 +215,30 @@ export function Analytics({ page }: { page: string }) {
           e.preventDefault();
           const q = new URLSearchParams();
           new FormData(e.currentTarget).forEach((v, k) => {
-            if (v) q.append(k, String(v));
+            if (!v) return;
+            const value = String(v);
+            q.append(
+              k,
+              monthly && (k === "start" || k === "end")
+                ? monthBoundary(value, k === "end")
+                : value,
+            );
           });
           set(q.toString());
         }}
         onReset={() => set(page === "Medicamentos" ? "demand=Medicamento" : "")}
       >
         <label>
-          Início
-          <input type="date" name="start" />
+          {monthly ? "Mês inicial" : "Início"}
+          <input
+            type={monthly ? "month" : "date"}
+            name="start"
+            {...monthAttrs}
+          />
         </label>
         <label>
-          Fim
-          <input type="date" name="end" />
+          {monthly ? "Mês final" : "Fim"}
+          <input type={monthly ? "month" : "date"} name="end" {...monthAttrs} />
         </label>
         <label>
           Demanda
@@ -223,6 +256,12 @@ export function Analytics({ page }: { page: string }) {
         <button type="reset" className="sub">
           Limpar
         </button>
+        {monthly && (
+          <small id="month-help">
+            Escolha meses completos. A consulta pode ser limitada para proteger
+            grupos pequenos.
+          </small>
+        )}
         <details className="extra">
           <summary>Filtros avançados</summary>
           <fieldset>
@@ -282,6 +321,13 @@ export function Analytics({ page }: { page: string }) {
         <p role="alert">{error}</p>
       ) : !data ? (
         <p>Carregando…</p>
+      ) : data.periodRestricted ? (
+        <article>
+          <p role="alert">
+            Período protegido. Para preservar a privacidade, não exibimos os
+            valores deste período. Escolha outros meses ou limpe os filtros.
+          </p>
+        </article>
       ) : data.protected ? (
         <article>
           Recorte protegido. Grupos com menos de cinco pacientes e grupos que
