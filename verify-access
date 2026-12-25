@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+root=$PWD
+exec 9<.
+flock -x 9
+source .venv/bin/activate
+npm --prefix web run build
+export DJ_PASSWORD=$(cat .env.demo)
+export DJ_MODE=protected DJ_TEST=1
+export DJ_KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+docker compose up -d --wait
+docker compose exec -T db createdb -U postgres dashjus_test
+cleanup(){
+ cd "$root"
+ for pid in ${api:-} ${ui:-}; do kill "$pid" 2>/dev/null || true; wait "$pid" || true; done
+ docker compose exec -T db dropdb -U postgres dashjus_test
+}
+trap cleanup EXIT
+cd backend
+alembic upgrade head
+python seed.py
+uvicorn browser_check:app --no-access-log --port 8011 &
+api=$!
+cd ../web
+curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8011/api/mode | grep -q '"locked":true'
+kill -0 "$api"
+DJ_ACCESS_TEST=1 node_modules/.bin/playwright test access.spec.ts
+kill "$api"
+wait "$api" || true
+unset api
+cd "$root"
+python scripts/backup_demo.py --access-test

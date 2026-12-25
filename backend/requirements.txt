@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy
+alembic
+psycopg[binary]
+pydyf
+argon2-cffi
+pyotp
+httpx
+pytest
+ruff
+cryptography
+openpyxl
+defusedxml
